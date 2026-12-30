@@ -88,7 +88,7 @@ export function AttachmentUploader({
       <ul className="mt-2 space-y-2" aria-live="polite">
         {mine.map((f) => (
           <li key={f.pathname} className="flex items-center gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200">
-            {f.contentType.startsWith("image/") ? <ImageIcon className="size-5 shrink-0 text-blue-700" /> : <FileText className="size-5 shrink-0 text-blue-700" />}
+            {f.contentType.startsWith("image/") ? <ImageIcon className="size-5 shrink-0 text-brand-700" /> : <FileText className="size-5 shrink-0 text-brand-700" />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{f.filename}</span>
               <span className="text-xs text-slate-500">{formatSize(f.size)} · terunggah</span>
@@ -106,7 +106,7 @@ export function AttachmentUploader({
         {pending.map((p) => (
           <li key={p.key} className={cn("rounded-lg px-3 py-2 ring-1", p.error ? "bg-rose-50 ring-rose-200" : "bg-white ring-slate-200")}>
             <div className="flex items-center gap-3">
-              {p.error ? <TriangleAlert className="size-5 shrink-0 text-rose-600" /> : <Loader2 className="size-5 shrink-0 animate-spin text-blue-700" />}
+              {p.error ? <TriangleAlert className="size-5 shrink-0 text-rose-600" /> : <Loader2 className="size-5 shrink-0 animate-spin text-brand-700" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{p.filename}</span>
                 <span className={cn("text-xs", p.error ? "text-rose-700" : "text-slate-500")}>{p.error ?? `Mengunggah… ${Math.round(p.progress)}%`}</span>
@@ -124,7 +124,7 @@ export function AttachmentUploader({
             </div>
             {!p.error && (
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full bg-blue-700 transition-all" style={{ width: `${p.progress}%` }} />
+                <div className="h-full bg-brand-700 transition-all" style={{ width: `${p.progress}%` }} />
               </div>
             )}
           </li>
@@ -135,8 +135,8 @@ export function AttachmentUploader({
         <label
           htmlFor={inputId}
           className={cn(
-            "mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-3 text-sm font-medium transition hover:bg-blue-50",
-            error ? "border-rose-300 text-rose-700" : "border-slate-300 text-blue-800",
+            "mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-3 text-sm font-medium transition hover:bg-brand-50",
+            error ? "border-rose-300 text-rose-700" : "border-slate-300 text-brand-800",
           )}
         >
           <Paperclip className="size-4" /> Pilih file atau ambil foto

@@ -1,9 +1,69 @@
 @import "tailwindcss";
 
+/*
+ * One light theme for the landing page, staff app, admin and login: navy and gold, shared with
+ * MANDARA SATYA (PPNPN portal). Change colors here, not in components:
+ * brand-* = navy, slate-* = navy-tinted neutrals, gold = accent. amber/emerald/rose/sky = statuses only.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --color-brand: #1a2445;
+  --color-brand-50: #f1f4fb;
+  --color-brand-100: #e6eaf5;
+  --color-brand-200: #cbd4ea;
+  --color-brand-300: #a4b2d8;
+  --color-brand-400: #7487ba;
+  --color-brand-500: #4e629c;
+  --color-brand-600: #3a4d85;
+  --color-brand-700: #2e3f74;
+  --color-brand-800: #26356a;
+  --color-brand-900: #1a2445;
+  --color-brand-950: #121931;
+
+  --color-slate-50: #f5f7fa;
+  --color-slate-100: #edf0f6;
+  --color-slate-200: #dde2ec;
+  --color-slate-300: #c5ccdc;
+  --color-slate-400: #7d88a3;
+  --color-slate-500: #5c6783;
+  --color-slate-600: #414c6b;
+  --color-slate-700: #333e5d;
+  --color-slate-800: #252f50;
+  --color-slate-900: #1a2445;
+  --color-slate-950: #121931;
+
+  --color-gold: #e2c574;
+  --color-gold-soft: #f7f0dd;
+
+  /* slightly squarer corners than the Tailwind defaults: calmer, more formal */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 }
 
 :root {
   color-scheme: light;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* room for the phone's home bar under the bottom tabs */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.hero {
+  background: radial-gradient(90% 120% at 10% 0%, #26356a 0%, transparent 60%), var(--color-brand);
+}
+
+/* tumpal: the triangle edging of Balinese songket cloth */
+.tumpal {
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14'%3E%3Cpath d='M0 13.5h24' stroke='%23e2c574'/%3E%3Cpath d='M1 13 12 1l11 12z' fill='%23e2c574'/%3E%3Cpath d='m12 5 4 4.2-4 3.4-4-3.4z' fill='%231a2445'/%3E%3C/svg%3E") repeat-x center bottom;
 }

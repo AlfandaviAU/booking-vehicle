@@ -86,7 +86,7 @@ export function ConfirmResetForm({ token }: { token: string }) {
       <SubmitButton className="w-full">Reset Password Saya</SubmitButton>
       {state.message && (
         <p className="text-center text-sm">
-          <Link href="/lupa-password" className="inline-block py-2 font-semibold text-blue-800 hover:underline">Minta link baru</Link>
+          <Link href="/lupa-password" className="inline-block py-2 font-semibold text-brand-800 hover:underline">Minta link baru</Link>
         </p>
       )}
     </form>
@@ -96,7 +96,7 @@ export function ConfirmResetForm({ token }: { token: string }) {
 function BackToLogin() {
   return (
     <p className="text-center text-sm">
-      <Link href="/login" className="inline-block py-2 font-semibold text-blue-800 hover:underline">Kembali ke halaman masuk</Link>
+      <Link href="/login" className="inline-block py-2 font-semibold text-brand-800 hover:underline">Kembali ke halaman masuk</Link>
     </p>
   );
 }

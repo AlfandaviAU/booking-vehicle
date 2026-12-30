@@ -70,7 +70,7 @@ export function ScheduleCalendar({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <section className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <section className="rounded-2xl bg-white ring-1 ring-slate-200">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
           <div className="flex items-center gap-1">
             <Link
@@ -137,13 +137,13 @@ export function ScheduleCalendar({
                 className={cn(
                   "flex min-h-16 flex-col items-stretch gap-1 border-r border-b border-slate-100 p-1 text-left transition sm:min-h-24 sm:p-1.5",
                   !inMonth && "bg-slate-50/70 text-slate-400",
-                  isSel ? "bg-blue-50 ring-2 ring-blue-700 ring-inset" : "hover:bg-slate-50",
+                  isSel ? "bg-brand-50 ring-2 ring-brand-700 ring-inset" : "hover:bg-slate-50",
                 )}
               >
                 <span
                   className={cn(
                     "grid size-6 place-items-center rounded-full text-xs font-medium",
-                    day === today && "bg-blue-800 text-white",
+                    day === today && "bg-brand-800 text-white",
                   )}
                 >
                   {Number(day.slice(8))}
@@ -181,7 +181,7 @@ export function ScheduleCalendar({
       </section>
 
       <aside className="space-y-4">
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
           <h3 className="font-semibold capitalize">{formatDate(startOfWibDay(selected))}</h3>
           <p className="text-sm text-slate-500">Ketersediaan kendaraan pada tanggal ini</p>
           <ul className="mt-4 space-y-2">
@@ -209,7 +209,7 @@ export function ScheduleCalendar({
           </ul>
         </div>
 
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
           <h3 className="font-semibold">Jadwal</h3>
           {selectedEvents.length === 0 ? (
             <p className="mt-2 text-sm text-slate-500">Tidak ada jadwal pada tanggal ini.</p>
@@ -220,7 +220,7 @@ export function ScheduleCalendar({
                   <p className="font-medium">
                     {e.isBlock && <span className="mr-1.5 rounded bg-slate-600 px-1.5 text-[11px] text-white">Tidak tersedia</span>}
                     {e.status === "menunggu" && <span className="mr-1.5 rounded bg-amber-100 px-1.5 text-[11px] text-amber-800">menunggu</span>}
-                    {e.href ? <Link href={e.href} className="text-blue-800 hover:underline">{e.title}</Link> : e.title}
+                    {e.href ? <Link href={e.href} className="text-brand-800 hover:underline">{e.title}</Link> : e.title}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
                     <MapPin className="size-3.5" /> {e.resourceName}

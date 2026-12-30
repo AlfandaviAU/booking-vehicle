@@ -1,148 +1,252 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Ban, CalendarDays, Car, ClipboardCheck, FilePlus2, KeyRound, MessageSquareWarning, Search } from "lucide-react";
-import { OFFICE_NAME } from "@/lib/constants";
+import { CalendarSearch, Car, Headset, MessageSquareWarning, UserCheck, Wrench, Zap } from "lucide-react";
+import kantor from "@/assets/kantor.webp";
+import { CandiBentar, Tumpal } from "@/components/bali";
+import { BrandLogo } from "@/components/logo";
+import { cn } from "@/components/ui";
+import { APP_MEANING, APP_NAME, OFFICE_NAME } from "@/lib/constants";
 
-const steps = [
-  { icon: CalendarDays, title: "Cek jadwal", text: "Pastikan kendaraan tersedia pada tanggal yang dibutuhkan." },
-  { icon: FilePlus2, title: "Ajukan", text: "Isi form dengan nomor dasar penugasan, tujuan, dan tanggal." },
-  { icon: ClipboardCheck, title: "Persetujuan", text: "Subbagian Umum menyetujui, mengalihkan, atau menolak pengajuan." },
-  { icon: KeyRound, title: "Kembalikan", text: "Setelah dipakai, isi form pengembalian dan kondisi kendaraan." },
+const ADDRESS = "Gedung KPKNL Singaraja, Jl. Udayana No. 10, Banyuasri, Kec. Buleleng, Kab. Buleleng, Bali 81116";
+
+export const metadata: Metadata = {
+  title: { absolute: `${APP_NAME} | Portal Kendaraan Operasional ${OFFICE_NAME}` },
+  description: `Portal peminjaman kendaraan dinas operasional dan pengaduan internal pegawai ${OFFICE_NAME}.`,
+};
+
+const features = [
+  { icon: CalendarSearch, name: "Transparansi Ketersediaan", text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
+  { icon: Zap, name: "Peminjaman Cepat", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
+  { icon: UserCheck, name: "Kesiapan Driver", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
+  { icon: Car, name: "Kesiapan Kendaraan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
+  { icon: Headset, name: "Tim Responsif", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
+  { icon: Wrench, name: "Evaluasi dan Pemeliharaan", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
 ];
 
-export default function Home() {
+const services = [
+  {
+    icon: Car,
+    no: "01 / Mobilitas",
+    name: "Peminjaman Kendaraan Dinas",
+    tag: "Jadwal, pengajuan, pengembalian",
+    text: "Untuk perjalanan dinas dan kegiatan operasional. Cek jadwal, ajukan dengan nomor dasar penugasan, pilih dengan atau tanpa pengemudi, lalu laporkan pengembalian.",
+    href: "/kendaraan",
+    cta: "Masuk ke Layanan Kendaraan",
+  },
+  {
+    icon: MessageSquareWarning,
+    no: "02 / Pengaduan",
+    name: "Pengaduan Internal",
+    tag: "Identitas dapat dirahasiakan",
+    text: "Sampaikan keluhan terkait pelayanan dan lingkungan kerja, lengkap dengan bukti dan dokumen pendukung, lalu pantau tindak lanjutnya.",
+    href: "/pengaduan",
+    cta: "Masuk ke Layanan Pengaduan",
+  },
+];
+
+const steps = [
+  { t: "Cek jadwal", d: "Pastikan kendaraan tersedia pada tanggal yang dibutuhkan." },
+  { t: "Ajukan", d: "Isi formulir dengan nomor dasar penugasan, tujuan, dan tanggal." },
+  { t: "Tunggu persetujuan", d: "Subbagian Umum menyetujui, mengalihkan, atau menolak pengajuan." },
+  { t: "Kembalikan", d: "Setelah dipakai, laporkan pengembalian dan kondisi kendaraan." },
+];
+
+const faqs = [
+  { q: "Siapa yang dapat menggunakan portal ini?", a: `Pegawai ${OFFICE_NAME} yang sudah memiliki akun. Jika belum, pilih Daftar, lalu ikuti link verifikasi yang dikirim ke email Anda.` },
+  { q: "Apa yang perlu disiapkan sebelum mengajukan?", a: "Nomor dasar penugasan (Surat Tugas atau Nota Dinas), tujuan, jumlah penumpang, dan tanggal pemakaian. Satu pengajuan berlaku paling lama 14 hari." },
+  { q: "Bagaimana jika kendaraan yang dipilih sudah terpakai?", a: "Formulir langsung memberi tahu jika jadwalnya bentrok dan menampilkan kendaraan lain yang tersedia. Subbagian Umum juga dapat mengalihkan pengajuan ke kendaraan lain." },
+  { q: "Bagaimana saya tahu pengajuan disetujui?", a: "Anda menerima email beserta undangan kalender. Terima undangannya agar perjalanan tercatat di kalender Outlook dan Microsoft Teams." },
+  { q: "Bagaimana jika perjalanan batal?", a: "Batalkan melalui menu Pengajuan Saya sebelum hari keberangkatan agar kendaraan dapat dipakai pegawai lain." },
+  { q: "Apa yang dilakukan setelah kendaraan selesai dipakai?", a: "Isi formulir pengembalian: kebersihan kendaraan, kendala selama pemakaian, dan apakah perlu perbaikan." },
+  { q: "Apakah identitas pelapor pengaduan aman?", a: "Anda dapat memilih merahasiakan identitas dari petugas yang menindaklanjuti. Lampiran disimpan secara privat." },
+];
+
+const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+const eyebrow = "text-xs font-bold tracking-[0.16em] uppercase";
+const h2 = "text-3xl font-bold tracking-tight text-balance sm:text-4xl";
+const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-2 font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+const gold = `${button} bg-gold text-brand hover:brightness-105`;
+const ghost = `${button} bg-white/10 text-white hover:bg-white/15`;
+
+/**
+ * Public landing page; its content needs no session or database. Links go straight to the app pages: the proxy sends visitors
+ * without a session to /login first and brings them back afterwards.
+ */
+export default function Landing() {
   return (
-    <div className="space-y-10">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-900 to-blue-950 text-white shadow-sm">
-        <div className="h-1.5 bg-amber-400" />
-        <div className="grid gap-8 p-6 sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-amber-300 uppercase">Subbagian Umum {OFFICE_NAME}</p>
-            <h1 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight sm:text-4xl">
-              Layanan Internal Subbagian Umum
-            </h1>
-            <p className="mt-3 max-w-xl text-blue-100">
-              Ajukan peminjaman kendaraan dinas, laporkan pengembalian, dan sampaikan pengaduan internal dalam satu tempat.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/kendaraan/ajukan"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-semibold text-blue-950 hover:bg-amber-300"
-              >
-                <Car className="size-4" /> Pinjam Kendaraan
-              </Link>
-              <Link
-                href="/pengaduan/baru"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/40 hover:bg-white/10"
-              >
-                <MessageSquareWarning className="size-4" /> Buat Pengaduan
-              </Link>
+    <div className={"bg-white text-brand"}>
+      <header className="hero relative overflow-hidden text-white">
+        <CandiBentar />
+        <div className={cn(wrap, "relative")}>
+          <div className="flex items-center gap-3 border-b border-white/15 py-5">
+            <BrandLogo className="h-8 sm:h-10" priority />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm max-[439px]:hidden font-bold sm:text-base">{OFFICE_NAME.toUpperCase()}</p>
+              <p className="truncate text-xs max-[439px]:hidden text-white/70">Subbagian Umum</p>
+            </div>
+            <Link href="/beranda" className={cn(ghost, "min-h-11 shrink-0 px-5 text-sm")}>Masuk</Link>
+          </div>
+
+          <div className="grid gap-10 py-14 lg:grid-cols-[1fr_340px] lg:items-center lg:py-20">
+            <div>
+              <p className="text-3xl font-bold tracking-[0.05em] text-gold sm:text-4xl">{APP_NAME}</p>
+              <p className="mt-1 text-sm font-semibold tracking-wide text-gold">{APP_MEANING}</p>
+              <h1 className="mt-6 text-4xl leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl lg:text-[56px]">
+                Portal Manajemen Kendaraan Operasional
+              </h1>
+              <p className="mt-6 max-w-xl text-lg text-white/80">
+                Mobilitas terkoordinasi, tugas terlayani. Peminjaman kendaraan dinas dan pengaduan internal dalam satu tempat.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#layanan" className={gold}>Pilih layanan ↓</a>
+                <a href="#bantuan" className={ghost}>Pusat bantuan</a>
+              </div>
+            </div>
+            <div className="rounded-3xl bg-gold p-8 text-brand">
+              <p className={eyebrow}>Sarana mobilitas kedinasan</p>
+              <p className="mt-4 text-8xl leading-none font-bold tracking-tighter">{features.length}</p>
+              <p className="mt-4 text-2xl leading-tight font-bold">Fitur untuk kelancaran tugas</p>
+              <ul className="mt-5 space-y-1 border-t border-brand/20 pt-5 text-sm font-medium">
+                {features.map((f) => <li key={f.name}>{f.name}</li>)}
+              </ul>
             </div>
           </div>
-          <Car className="hidden size-36 text-white/15 md:block" aria-hidden />
+
+          <p className="border-t border-white/15 py-6 text-sm text-white/80">
+            Melayani Sepenuh Hati dengan Semangat SAKTI (Santun, Akuntabel, Kolaborasi, Transparansi, Integritas)
+          </p>
         </div>
-      </section>
+        <Tumpal />
+      </header>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <ServiceCard
-          icon={Car}
-          title="Peminjaman Kendaraan Dinas"
-          text="Untuk perjalanan dinas dan kegiatan operasional. Cek jadwal, ajukan dengan nomor dasar penugasan, lalu laporkan pengembalian."
-          links={[
-            { href: "/kendaraan", label: "Lihat Jadwal", icon: CalendarDays },
-            { href: "/kendaraan/ajukan", label: "Ajukan", icon: FilePlus2 },
-          ]}
-        />
-        <ServiceCard
-          icon={MessageSquareWarning}
-          title="Pengaduan Internal"
-          text="Sampaikan keluhan terkait pelayanan dan lingkungan kerja, lengkap dengan bukti pelayanan dan dokumen pendukung. Identitas dapat dirahasiakan."
-          links={[
-            { href: "/pengaduan", label: "Pengaduan Saya", icon: Search },
-            { href: "/pengaduan/baru", label: "Buat Pengaduan", icon: FilePlus2 },
-          ]}
-        />
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Alur peminjaman kendaraan</h2>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((s, i) => (
-            <li key={s.title} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-800">
-                  <s.icon className="size-5" aria-hidden />
-                </span>
-                <span className="text-xs font-semibold text-slate-400">Langkah {i + 1}</span>
+      <main id="konten">
+        <section className="py-16 lg:py-24">
+          <div className={cn(wrap, "grid gap-10 lg:grid-cols-[2fr_3fr] lg:items-center lg:gap-14")}>
+            <figure className="rounded-3xl bg-slate-50 p-4">
+              <Image src={kantor} alt={`Gedung ${OFFICE_NAME}`} className="w-full rounded-2xl" sizes="(min-width: 1024px) 420px, 100vw" />
+              <figcaption className="mt-4 rounded-xl bg-gold-soft px-3 py-3 text-center text-sm font-bold">Gedung {OFFICE_NAME}</figcaption>
+            </figure>
+            <div>
+              <p className={cn(eyebrow, "text-slate-600")}>Melanjutkan hal-hal baik</p>
+              <h2 className={cn(h2, "mt-3")}>Akses Kemudahan Layanan Mobilitas Bersama</h2>
+              <div className="mt-6 space-y-4 leading-relaxed text-slate-600">
+                <p>Portal ini dibuat untuk mendukung kelancaran tugas kedinasan pegawai {OFFICE_NAME}, sebagai bentuk komitmen Subbagian Umum menghadirkan pencatatan digital.</p>
+                <p>Tujuannya sederhana: pegawai lebih mudah melihat ketersediaan kendaraan kapan saja sebelum merencanakan perjalanan dinas, secara transparan.</p>
+                <p>Mari terus jaga kebersamaan dan kelancaran tugas kita dengan semangat SAKTI.</p>
               </div>
-              <p className="mt-3 font-semibold">{s.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+            </div>
+          </div>
+        </section>
 
-      <section className="grid gap-4 rounded-2xl bg-amber-50 p-6 ring-1 ring-amber-200 md:grid-cols-3">
-        <h2 className="font-semibold text-amber-950 md:col-span-3">Hal penting</h2>
-        <Tip icon={Search} title="Pantau status">
-          Lihat status pengajuan (disetujui, dialihkan, ditolak, dibatalkan) di{" "}
-          <Link href="/saya" className="font-medium underline">Pengajuan Saya</Link>.
-        </Tip>
-        <Tip icon={Ban} title="Batalkan jika tidak jadi">
-          Agar kendaraan bisa dipakai pegawai lain, batalkan pengajuan yang tidak jadi digunakan.
-        </Tip>
-        <Tip icon={KeyRound} title="Wajib lapor pengembalian">
-          Laporkan kebersihan dan kendala kendaraan (rem, AC, dan lainnya) saat mengembalikan kunci.
-        </Tip>
-      </section>
+        <section id="fitur" className="scroll-mt-4 border-t border-slate-200 py-16 lg:py-24">
+          <div className={wrap}>
+            <p className={cn(eyebrow, "text-slate-600")}>Mobilitas terkoordinasi, tugas terlayani</p>
+            <h2 className={cn(h2, "mt-3")}>Enam Fitur {APP_NAME}</h2>
+            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map(({ icon: Icon, name, text }) => (
+                <li key={name} className="rounded-3xl border border-slate-200 p-7">
+                  <span className="grid size-12 place-items-center rounded-xl bg-gold-soft">
+                    <Icon className="size-6" strokeWidth={1.8} aria-hidden />
+                  </span>
+                  <h3 className="mt-5 text-xl font-bold">{name}</h3>
+                  <p className="mt-2 leading-relaxed text-slate-600">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-      <div className="text-center">
-        <Link href="/saya" className="inline-flex items-center gap-1 text-sm font-medium text-blue-800 hover:underline">
-          Sudah mengajukan? Lihat Pengajuan Saya <ArrowRight className="size-4" />
-        </Link>
-      </div>
-    </div>
-  );
-}
+        <section id="layanan" className="scroll-mt-4 bg-slate-50 py-16 lg:py-24">
+          <div className={wrap}>
+            <p className={cn(eyebrow, "text-slate-600")}>Satu portal, dua layanan</p>
+            <h2 className={cn(h2, "mt-3")}>Pilih Layanan</h2>
+            <div className="mt-10 grid gap-5 md:grid-cols-2">
+              {services.map(({ icon: Icon, ...s }, i) => {
+                const dark = i === 0;
+                return (
+                  <article key={s.name} className={cn("flex flex-col rounded-3xl p-7 sm:p-9", dark ? "bg-brand text-white" : "border border-slate-200 bg-white")}>
+                    <div className="flex items-center justify-between gap-4">
+                      <Icon className={cn("size-10", dark && "text-gold")} strokeWidth={1.8} aria-hidden />
+                      <span className={cn(eyebrow, dark ? "text-white/70" : "text-slate-600")}>{s.no}</span>
+                    </div>
+                    <h3 className="mt-6 text-2xl font-bold">{s.name}</h3>
+                    <p className={cn("mt-4 rounded-lg px-3 py-2.5 text-sm font-bold", dark ? "bg-white/10 text-gold" : "bg-gold-soft")}>{s.tag}</p>
+                    <p className={cn("mt-5 mb-8 leading-relaxed", dark ? "text-white/85" : "text-slate-600")}>{s.text}</p>
+                    <Link href={s.href} className={cn("mt-auto text-center", dark ? gold : `${button} bg-brand text-white hover:brightness-125`)}>{s.cta} →</Link>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
-function ServiceCard({
-  icon: Icon,
-  title,
-  text,
-  links,
-}: {
-  icon: typeof Car;
-  title: string;
-  text: string;
-  links: { href: string; label: string; icon: typeof Car }[];
-}) {
-  return (
-    <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-      <div className="flex-1 p-5">
-        <span className="grid size-11 place-items-center rounded-xl bg-blue-900 text-white">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <h2 className="mt-3 text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-sm text-slate-600">{text}</p>
-      </div>
-      <div className="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} className="flex min-h-12 items-center justify-center gap-2 p-3 text-sm font-medium text-blue-800 hover:bg-blue-50">
-            <l.icon className="size-4" aria-hidden /> {l.label}
-          </Link>
-        ))}
-      </div>
-    </article>
-  );
-}
+        <section className="bg-gold-soft py-16 lg:py-20">
+          <div className={wrap}>
+            <h2 className={h2}>Alur peminjaman kendaraan</h2>
+            <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((s, i) => (
+                <li key={s.t}>
+                  <span className="grid size-11 place-items-center rounded-xl bg-brand text-lg font-bold text-gold" aria-hidden>{i + 1}</span>
+                  <h3 className="mt-4 text-lg font-bold">{s.t}</h3>
+                  <p className="mt-1 leading-relaxed text-slate-600">{s.d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-function Tip({ icon: Icon, title, children }: { icon: typeof Car; title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex gap-3">
-      <Icon className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden />
-      <div>
-        <p className="font-medium text-amber-950">{title}</p>
-        <p className="text-sm text-amber-900/80">{children}</p>
-      </div>
+        <section id="bantuan" className="scroll-mt-4 py-16 lg:py-24">
+          <div className={cn(wrap, "grid gap-10 lg:grid-cols-[1fr_1.6fr]")}>
+            <div>
+              <p className={cn(eyebrow, "text-slate-600")}>Koordinasi tetap hangat</p>
+              <h2 className={cn(h2, "mt-3")}>Ketentuan Umum & Pusat Bantuan</h2>
+              <p className="mt-5 leading-relaxed text-slate-600">
+                Untuk kebutuhan mendadak, perubahan jadwal, atau kendala di lapangan, laporkan lewat menu Kendala Lapangan setelah masuk, atau hubungi Subbagian Umum {OFFICE_NAME}.
+              </p>
+              <p className="mt-6 flex flex-wrap gap-x-6 font-bold">
+                <Link href="/daftar" className="py-2 underline underline-offset-4">Daftar akun</Link>
+                <Link href="/lupa-password" className="py-2 underline underline-offset-4">Lupa password</Link>
+              </p>
+            </div>
+            <div className="divide-y divide-slate-200 self-start rounded-3xl border border-slate-200">
+              {faqs.map((f, i) => (
+                <details key={f.q} open={i === 0} className="group p-5 sm:p-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <span aria-hidden className="text-2xl leading-none font-normal transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-3 leading-relaxed text-slate-600">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-brand text-sm text-white/75">
+        <Tumpal />
+        <div className={cn(wrap, "grid gap-10 py-12 md:grid-cols-[2fr_1fr_1.5fr]")}>
+          <div>
+            <BrandLogo />
+            <p className="mt-4 text-lg font-bold text-white">{OFFICE_NAME}</p>
+            <p className="mt-2 max-w-sm leading-relaxed">Pusat koordinasi dan transparansi layanan Subbagian Umum untuk mendukung kelancaran tugas seluruh seksi.</p>
+          </div>
+          <nav aria-label="Navigasi portal">
+            <p className="font-bold text-gold">Navigasi Portal</p>
+            <ul className="mt-2">
+              {[["/kendaraan", "Kendaraan Dinas"], ["/pengaduan", "Pengaduan Internal"], ["/saya", "Pengajuan Saya"]].map(([href, label]) => (
+                <li key={href}><Link href={href} className="inline-block py-1.5 hover:text-white">{label}</Link></li>
+              ))}
+            </ul>
+          </nav>
+          <div>
+            <p className="font-bold text-gold">Kantor</p>
+            <p className="mt-3 leading-relaxed">{ADDRESS}</p>
+          </div>
+        </div>
+        <p className={wrap}><span className="block border-t border-white/15 py-6">© 2026 Subbagian Umum, {OFFICE_NAME} · Direktorat Jenderal Kekayaan Negara</span></p>
+      </footer>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { CheckCircle2, Wrench } from "lucide-react";
 import type { VehicleReturn } from "@/db/schema";
-import { CLEANLINESS_LABEL, ISSUE_LABEL } from "@/lib/constants";
+import { CLEANLINESS_LABEL, ISSUE_LABEL, RATING_LABEL } from "@/lib/constants";
 import { formatDate, formatShortDate, formatTime, startOfWibDay } from "@/lib/time";
 import { cn } from "./ui";
 
@@ -19,6 +19,7 @@ export function ReturnSummary({ ret: r }: { ret: VehicleReturn }) {
       r.issues.length ? r.issues.map((i) => ISSUE_LABEL[i] ?? i).join(", ") : <span className="text-slate-500">Tidak ada</span>,
     ],
   ];
+  if (r.rating) rows.push(["Penilaian kendaraan", `${r.rating}/5 (${RATING_LABEL[r.rating]})`]);
   if (r.issueNotes) rows.push(["Keterangan", r.issueNotes]);
   rows.push(["Dicatat", `${r.recordedBy} · ${formatShortDate(r.createdAt)} ${formatTime(r.createdAt)} WIB`]);
 

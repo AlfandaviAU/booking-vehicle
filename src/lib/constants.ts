@@ -1,6 +1,8 @@
 import type { ActivityNature, BookingStatus, ResourceType } from "@/db/schema";
 
 export const OFFICE_NAME = "KPKNL Singaraja";
+export const APP_NAME = "MANDARA RAJA";
+export const APP_MEANING = "Manajemen Kendaraan KPKNL Singaraja";
 
 /** Password an admin reset sets on an account. The user should change it right after signing in. */
 export const RESET_PASSWORD = "password123";
@@ -51,6 +53,41 @@ export const ISSUE_OPTIONS = [
   { value: "lainnya", label: "Lain-lain" },
 ] as const;
 export const ISSUE_LABEL = Object.fromEntries(ISSUE_OPTIONS.map((o) => [o.value, o.label])) as Record<string, string>;
+
+export const VEHICLE_KINDS = { mobil: "Mobil", minibus: "Minibus", pikap: "Pikap", motor: "Sepeda motor", lainnya: "Lainnya" } as const;
+export const TRANSMISSIONS = { manual: "Manual", otomatis: "Otomatis" } as const;
+export const FUELS = { bensin: "Bensin", solar: "Solar", hybrid: "Hybrid", listrik: "Listrik" } as const;
+/** Label for a stored key; unknown or empty gives "". */
+export const labelOf = (map: Record<string, string>, key: string | null) => (key && map[key]) || "";
+export type VehicleKind = keyof typeof VEHICLE_KINDS;
+
+/* ---------- Kendala lapangan & pemeliharaan ---------- */
+
+export const FIELD_CATEGORIES = [
+  { value: "ban", label: "Ban bocor / pecah" },
+  { value: "mesin", label: "Mesin mogok / overheat" },
+  { value: "rem", label: "Rem bermasalah" },
+  { value: "kelistrikan", label: "Aki / kelistrikan / lampu" },
+  { value: "kecelakaan", label: "Kecelakaan" },
+  { value: "perjalanan", label: "Perubahan jadwal / keterlambatan" },
+  { value: "lainnya", label: "Lainnya" },
+] as const;
+export const FIELD_CATEGORY_LABEL = Object.fromEntries(FIELD_CATEGORIES.map((c) => [c.value, c.label])) as Record<string, string>;
+
+export const FIELD_STATUSES = ["baru", "ditangani", "selesai"] as const;
+export type FieldStatus = (typeof FIELD_STATUSES)[number];
+export const FIELD_STATUS_LABEL: Record<string, string> = { baru: "Baru", ditangani: "Sedang ditangani", selesai: "Selesai" };
+export const FIELD_STATUS_TONE: Record<string, "bad" | "warn" | "ok"> = { baru: "bad", ditangani: "warn", selesai: "ok" };
+
+export const MAINTENANCE_KINDS = {
+  servis: "Servis berkala",
+  perbaikan: "Perbaikan",
+  kebersihan: "Pembersihan",
+  pajak: "Pajak / STNK",
+} as const;
+export type MaintenanceKind = keyof typeof MAINTENANCE_KINDS;
+
+export const RATING_LABEL = ["", "Buruk", "Kurang", "Cukup", "Baik", "Sangat baik"];
 
 /** Statuses that occupy a resource on the schedule. */
 export const ACTIVE_STATUSES: BookingStatus[] = ["disetujui", "dialihkan"];

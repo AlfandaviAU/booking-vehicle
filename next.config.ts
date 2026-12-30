@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // ExcelJS pulls in an optional AWS import (through unzipper) that cannot be bundled
+  serverExternalPackages: ["exceljs"],
   turbopack: {
     rules: {
       "*.css": {

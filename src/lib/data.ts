@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import { db, bookingEvents, bookings, resources, users, vehicleReturns, type BookingStatus, type ResourceType } from "@/db";
+import { db, bookingEvents, bookings, resources, users, vehicleReturns, drivers, type BookingStatus, type ResourceType } from "@/db";
 import { ACTIVE_STATUSES } from "./constants";
 
 const VEHICLE = eq(bookings.type, "kendaraan");
@@ -216,10 +216,11 @@ export async function recapRows(from: Date, to: Date, resourceId?: number) {
   const conds: SQL[] = [VEHICLE, eq(bookings.isBlock, false), lt(bookings.startAt, to), gt(bookings.endAt, from)];
   if (resourceId) conds.push(eq(bookings.resourceId, resourceId));
   return db
-    .select({ booking: bookings, resource: resources, ret: vehicleReturns })
+    .select({ booking: bookings, resource: resources, ret: vehicleReturns, driverName: drivers.name })
     .from(bookings)
     .innerJoin(resources, eq(bookings.resourceId, resources.id))
     .leftJoin(vehicleReturns, eq(vehicleReturns.bookingId, bookings.id))
+    .leftJoin(drivers, eq(drivers.id, bookings.driverId))
     .where(and(...conds))
     .orderBy(asc(bookings.startAt), asc(bookings.createdAt));
 }

@@ -9,6 +9,7 @@ import { db, bookings, resources } from "@/db";
 import { getUser, requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES } from "@/lib/constants";
 import { findConflicts, getBookingByCode, getResource } from "@/lib/data";
+import { busyDriverIds, getDriver } from "@/lib/fleet";
 import { mailStatusChanged, mailSubmitted } from "@/lib/mail";
 import { logEvent, rateLimit } from "@/lib/security";
 import { addDays, dayRange, formatDateRange, formatRange, todayWib } from "@/lib/time";
@@ -44,6 +45,7 @@ const vehicleSchema = z.object({
     .max(50, "Terlalu banyak"),
   resourceId: z.coerce.number({ message: "Pilih salah satu" }).int().positive("Pilih kendaraan"),
   needDriver: z.enum(["ya", "tidak"], { message: "Pilih salah satu" }),
+  driverId: z.coerce.number().int().positive().optional().catch(undefined),
   startDate: z.string().min(1, "Tanggal wajib diisi"),
   endDate: z.string().min(1, "Tanggal wajib diisi"),
   notes: z.string().trim().max(500, "Maks. 500 karakter").optional(),
@@ -117,6 +119,18 @@ export async function submitVehicle(_prev: FormState, formData: FormData): Promi
     };
   }
 
+  const driverId = data.needDriver === "ya" ? data.driverId : undefined;
+  if (driverId) {
+    const driver = await getDriver(driverId);
+    if (!driver?.active) return { values: raw, errors: { driverId: "Driver tidak tersedia" }, message: "Pilih driver lain." };
+    if ((await busyDriverIds(range.startAt, range.endAt)).has(driverId))
+      return {
+        values: raw,
+        errors: { driverId: "Driver bertugas atau tidak tersedia pada tanggal ini" },
+        message: `${driver.name} tidak tersedia pada tanggal tersebut. Pilih driver lain atau “Siapa saja”.`,
+      };
+  }
+
   const created = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(bookings)
@@ -131,6 +145,7 @@ export async function submitVehicle(_prev: FormState, formData: FormData): Promi
         activity: data.activity,
         destination: data.destination,
         needDriver: data.needDriver === "ya",
+        driverId: driverId ?? null,
         participants: data.participants,
         notes: data.notes || null,
         startAt: range.startAt,
@@ -146,13 +161,16 @@ export async function submitVehicle(_prev: FormState, formData: FormData): Promi
   redirect(`/pengajuan/${created.code}?baru=1`);
 }
 
-export type Availability =
-  | { state: "idle" }
-  | { state: "invalid"; message: string }
-  | { state: "free"; message: string }
-  | { state: "busy"; message: string; alternatives: { id: number; name: string }[] };
+/** Ids already taken on the chosen dates, to mark the choices in the form. */
+type BusyOn = { vehicles: number[]; drivers: number[] };
 
-/** Live check used by the request form while the user picks dates. */
+export type Availability =
+  | { state: "idle"; busy?: BusyOn }
+  | { state: "invalid"; message: string }
+  | { state: "free"; message: string; busy: BusyOn }
+  | { state: "busy"; message: string; busy: BusyOn; alternatives: { id: number; name: string }[] };
+
+/** Live check used by the request form while the user picks dates. Without a vehicle it only reports what is taken. */
 export async function checkAvailability(input: {
   resourceId: number;
   startDate: string;
@@ -164,7 +182,7 @@ export async function checkAvailability(input: {
   if (first) return { state: "invalid", message: first };
   if (!range) return { state: "idle" };
 
-  const [all, busy] = await Promise.all([
+  const [all, busy, busyDrivers] = await Promise.all([
     db
       .select({ id: resources.id, name: resources.name })
       .from(resources)
@@ -180,15 +198,18 @@ export async function checkAvailability(input: {
           gt(bookings.endAt, range.startAt),
         ),
       ),
+    busyDriverIds(range.startAt, range.endAt),
   ]);
   const busyIds = new Set(busy.map((b) => b.resourceId));
+  const taken: BusyOn = { vehicles: [...busyIds], drivers: [...busyDrivers] };
   const chosen = all.find((r) => r.id === Number(input.resourceId));
-  if (!chosen) return { state: "idle" };
+  if (!chosen) return { state: "idle", busy: taken };
   if (!busyIds.has(chosen.id))
-    return { state: "free", message: `${chosen.name} tersedia pada ${formatDateRange(range.startAt, range.endAt)}.` };
+    return { state: "free", busy: taken, message: `${chosen.name} tersedia pada ${formatDateRange(range.startAt, range.endAt)}.` };
   const clash = busy.find((b) => b.resourceId === chosen.id)!;
   return {
     state: "busy",
+    busy: taken,
     message: `${chosen.name} sudah terpakai pada ${formatRange(clash.startAt, clash.endAt)}.`,
     alternatives: all.filter((r) => !busyIds.has(r.id)),
   };
@@ -215,7 +236,7 @@ export async function cancelOwnBooking(formData: FormData) {
     await logEvent(booking.id, "dibatalkan", `${booking.employeeName} (pemohon)`, reason || null, tx);
     return u;
   });
-  await mailStatusChanged(updated, resource);
+  await mailStatusChanged(updated, resource, { wasApproved: booking.status !== "menunggu" });
   revalidatePath("/", "layout");
   redirect(`/pengajuan/${code}`);
 }

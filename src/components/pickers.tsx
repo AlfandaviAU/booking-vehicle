@@ -28,7 +28,7 @@ function usePopover() {
 
 const triggerClass = cn(
   inputClass,
-  "flex h-10 items-center gap-2 text-left aria-expanded:ring-2 aria-expanded:ring-blue-700 data-invalid:ring-rose-500",
+  "flex h-10 items-center gap-2 text-left aria-expanded:ring-2 aria-expanded:ring-brand-700 data-invalid:ring-rose-500",
 );
 
 /* ---------- DatePicker ---------- */
@@ -149,8 +149,8 @@ export function DatePicker({
                     "h-9 rounded-lg text-sm tabular-nums transition",
                     !d.startsWith(month) && "text-slate-300",
                     d.startsWith(month) && weekend && !sel && "text-rose-600",
-                    d === today && !sel && "font-bold ring-1 ring-blue-700 ring-inset",
-                    sel ? "bg-blue-800 font-semibold text-white" : "hover:bg-blue-50",
+                    d === today && !sel && "font-bold ring-1 ring-brand-700 ring-inset",
+                    sel ? "bg-brand-800 font-semibold text-white" : "hover:bg-brand-50",
                     off && "cursor-not-allowed text-slate-300 line-through hover:bg-transparent",
                   )}
                 >
@@ -161,12 +161,12 @@ export function DatePicker({
           </div>
           <div className="mt-2 flex justify-between border-t border-slate-100 pt-2 text-xs">
             {!disabled(today) ? (
-              <button type="button" className="font-medium text-blue-800 hover:underline" onClick={() => { onChange(today); setOpen(false); }}>
+              <button type="button" className="font-medium text-brand-800 hover:underline" onClick={() => { onChange(today); setOpen(false); }}>
                 Hari ini
               </button>
             ) : <span />}
             {!disabled(addDays(today, 1)) && (
-              <button type="button" className="font-medium text-blue-800 hover:underline" onClick={() => { onChange(addDays(today, 1)); setOpen(false); }}>
+              <button type="button" className="font-medium text-brand-800 hover:underline" onClick={() => { onChange(addDays(today, 1)); setOpen(false); }}>
                 Besok
               </button>
             )}
@@ -230,7 +230,7 @@ export function TimePicker({
                   onClick={() => onChange(`${h}:${mm || "00"}`)}
                   className={cn(
                     "h-8 rounded-md text-sm tabular-nums",
-                    h === hh ? "bg-blue-800 font-semibold text-white" : "hover:bg-blue-50",
+                    h === hh ? "bg-brand-800 font-semibold text-white" : "hover:bg-brand-50",
                     offHours && h !== hh && "text-slate-400",
                   )}
                 >
@@ -252,7 +252,7 @@ export function TimePicker({
                 }}
                 className={cn(
                   "h-8 rounded-md text-sm tabular-nums disabled:opacity-40",
-                  m === mm && hh ? "bg-blue-800 font-semibold text-white" : "ring-1 ring-slate-200 hover:bg-blue-50",
+                  m === mm && hh ? "bg-brand-800 font-semibold text-white" : "ring-1 ring-slate-200 hover:bg-brand-50",
                 )}
               >
                 .{m}
@@ -311,10 +311,10 @@ export function ChipPicker({
                 onChange(o);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 transition",
+                "inline-flex items-center gap-1.5 min-h-11 rounded-full px-3.5 py-1.5 text-sm ring-1 transition",
                 sel
-                  ? "bg-blue-800 font-medium text-white ring-blue-800"
-                  : "bg-white text-slate-700 ring-slate-300 hover:bg-blue-50 hover:ring-blue-300",
+                  ? "bg-brand-800 font-medium text-white ring-brand-800"
+                  : "bg-white text-slate-700 ring-slate-300 hover:bg-brand-50 hover:ring-brand-300",
               )}
             >
               {sel && <Check className="size-3.5" />}
@@ -331,8 +331,8 @@ export function ChipPicker({
             if (!isOther) onChange("");
           }}
           className={cn(
-            "rounded-full px-3.5 py-1.5 text-sm ring-1 ring-dashed transition",
-            showOther ? "bg-blue-800 font-medium text-white ring-blue-800" : "text-slate-600 ring-slate-400 hover:bg-slate-50",
+            "min-h-11 rounded-full px-3.5 py-1.5 text-sm ring-1 ring-dashed transition",
+            showOther ? "bg-brand-800 font-medium text-white ring-brand-800" : "text-slate-600 ring-slate-400 hover:bg-slate-50",
           )}
         >
           {otherLabel}…

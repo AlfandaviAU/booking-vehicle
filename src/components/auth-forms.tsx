@@ -39,11 +39,11 @@ export function LoginForm({ next }: { next: string }) {
       </Field>
       <SubmitButton className="w-full">Masuk</SubmitButton>
       <p className="text-center text-sm">
-        <Link href="/lupa-password" className="inline-block py-2 text-blue-800 hover:underline">Lupa password?</Link>
+        <Link href="/lupa-password" className="inline-block py-2 text-brand-800 hover:underline">Lupa password?</Link>
       </p>
       <p className="text-center text-sm text-slate-600">
         Belum punya akun?{" "}
-        <Link href={`/daftar${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="inline-block py-2 font-semibold text-blue-800 hover:underline">
+        <Link href={`/daftar${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="inline-block py-2 font-semibold text-brand-800 hover:underline">
           Daftar
         </Link>
       </p>
@@ -70,7 +70,7 @@ export function StartRegistrationForm({ domain, domainText }: { domain: string |
         </div>
         <Alert tone="success">{state.message}</Alert>
         <p className="text-xs text-slate-500">Tidak menerima email? Periksa folder Spam/Junk, lalu coba lagi dalam beberapa menit.</p>
-        <Link href="/login" className="inline-block py-2 text-sm font-semibold text-blue-800 hover:underline">
+        <Link href="/login" className="inline-block py-2 text-sm font-semibold text-brand-800 hover:underline">
           Kembali ke halaman masuk
         </Link>
       </div>
@@ -84,12 +84,12 @@ export function StartRegistrationForm({ domain, domainText }: { domain: string |
         </Alert>
       )}
       {state.message && <Alert tone="error">{state.message}</Alert>}
-      <Field label="Email kantor" name="email" required error={e.email} hint="Kami akan mengirim link verifikasi ke email ini.">
+      <Field label="Email" name="email" required error={e.email} hint="Kami akan mengirim link verifikasi ke email ini.">
         {domain ? (
           <div
             className={cn(
               "flex rounded-lg bg-white shadow-sm ring-1 focus-within:ring-2",
-              e.email ? "ring-rose-500 focus-within:ring-rose-500" : "ring-slate-300 focus-within:ring-blue-700",
+              e.email ? "ring-rose-500 focus-within:ring-rose-500" : "ring-slate-300 focus-within:ring-brand-700",
             )}
           >
             <input
@@ -119,7 +119,7 @@ export function StartRegistrationForm({ domain, domainText }: { domain: string |
       <SubmitButton className="min-h-11 w-full">Kirim Link Verifikasi</SubmitButton>
       <p className="text-center text-sm text-slate-600">
         Sudah punya akun?{" "}
-        <Link href="/login" className="inline-block py-2 font-semibold text-blue-800 hover:underline">
+        <Link href="/login" className="inline-block py-2 font-semibold text-brand-800 hover:underline">
           Masuk
         </Link>
       </p>
@@ -184,7 +184,7 @@ function Steps({ current }: { current: 1 | 2 }) {
               className={
                 state === "next"
                   ? "grid size-6 shrink-0 place-items-center rounded-full bg-slate-200 text-slate-600"
-                  : "grid size-6 shrink-0 place-items-center rounded-full bg-blue-900 text-white"
+                  : "grid size-6 shrink-0 place-items-center rounded-full bg-brand-900 text-white"
               }
             >
               {state === "done" ? <Check className="size-3.5" /> : n}

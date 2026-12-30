@@ -116,7 +116,7 @@ export const getUser = cache(async (): Promise<User | null> => {
  * Use in every page/action that needs a signed-in user. Accounts reset to the default password
  * are sent to Ganti Password until they choose a new one.
  */
-export async function requireUser(next = "/") {
+export async function requireUser(next = "/beranda") {
   const u = await getUser();
   if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (u.mustChangePassword && !next.startsWith("/ganti-password")) redirect("/ganti-password?reset=1");

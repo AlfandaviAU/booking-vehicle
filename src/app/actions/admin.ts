@@ -1,24 +1,19 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db, bookings, resources } from "@/db";
+import { db, bookings } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { findConflicts, getBookingById, getResource } from "@/lib/data";
+import { Conflict, insertBlock, lockDriver, lockResource } from "@/lib/blocks";
+import { busyDriverIds, getDriver, listDrivers } from "@/lib/fleet";
 import { mailStatusChanged } from "@/lib/mail";
 import { logEvent } from "@/lib/security";
 import { dayRange, formatRange } from "@/lib/time";
-import { STATUS_LABEL } from "@/lib/constants";
+import { ACTIVE_STATUSES, STATUS_LABEL } from "@/lib/constants";
 import type { FormState } from "./booking";
 
 type Decision = "disetujui" | "dialihkan" | "ditolak" | "dibatalkan";
-
-/** Serialize all writes that touch one resource, so two approvals can't double-book it. */
-const lockResource = (tx: Pick<typeof db, "execute">, resourceId: number) =>
-  tx.execute(sql`select pg_advisory_xact_lock(${resourceId})`);
-
-class Conflict extends Error {}
 
 export async function decideBooking(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireAdmin();
@@ -55,10 +50,20 @@ export async function decideBooking(_prev: FormState, formData: FormData): Promi
       return { message: "Tidak ada perubahan. Gunakan tombol Setujui." };
   }
 
+  // Driver: chosen on approval when the employee asked for one ("0" = decide later).
+  let driverId = booking.driverId;
+  const approving = decision === "disetujui" || decision === "dialihkan";
+  if (approving && booking.needDriver) {
+    const raw = String(formData.get("driverId") ?? "");
+    if (!raw && (await listDrivers()).length) return { message: "Pilih driver, atau “Tentukan nanti”." };
+    driverId = Number(raw) || null;
+    if (driverId && !(await getDriver(driverId))?.active) return { message: "Driver tidak ditemukan atau nonaktif." };
+  }
+
   let updated;
   try {
     updated = await db.transaction(async (tx) => {
-      if (decision === "disetujui" || decision === "dialihkan") {
+      if (approving) {
         await lockResource(tx, resourceId);
         const conflicts = await findConflicts(resourceId, startAt, endAt, booking.id, tx);
         if (conflicts.length) {
@@ -67,10 +72,15 @@ export async function decideBooking(_prev: FormState, formData: FormData): Promi
             `Bentrok dengan ${c.code} (${c.employeeName}) pada ${formatRange(c.startAt, c.endAt)}. Alihkan ke pilihan lain atau tolak.`,
           );
         }
+        if (driverId) {
+          await lockDriver(tx, driverId);
+          if ((await busyDriverIds(startAt, endAt, booking.id, tx)).has(driverId))
+            throw new Conflict("Driver tersebut sudah bertugas atau tidak tersedia pada tanggal ini. Pilih driver lain.");
+        }
       }
       const [u] = await tx
         .update(bookings)
-        .set({ status: decision, resourceId, startAt, endAt, adminNote: note, decidedAt: new Date(), updatedAt: new Date() })
+        .set({ status: decision, resourceId, driverId, startAt, endAt, adminNote: note, decidedAt: new Date(), updatedAt: new Date() })
         .where(eq(bookings.id, booking.id))
         .returning();
       const detail =
@@ -87,38 +97,46 @@ export async function decideBooking(_prev: FormState, formData: FormData): Promi
 
   const finalResource = resourceId === current.id ? current : (await getResource(resourceId))!;
   if (!updated.isBlock)
-    await mailStatusChanged(updated, finalResource, decision === "dialihkan" ? current : undefined);
+    await mailStatusChanged(updated, finalResource, {
+      previous: decision === "dialihkan" ? current : undefined,
+      driver: await getDriver(updated.driverId),
+      wasApproved: booking.status === "disetujui" || booking.status === "dialihkan",
+    });
 
   revalidatePath("/", "layout");
   return {
-    message: `Berhasil: status menjadi "${STATUS_LABEL[decision]}". Pemohon dapat melihatnya di Pengajuan Saya.`,
+    message: `Berhasil: status menjadi "${STATUS_LABEL[decision]}". Pemohon diberi tahu lewat email.`,
   };
 }
 
-export async function saveResource(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
-  const id = Number(formData.get("id") || 0);
-  const type = String(formData.get("type"));
-  const name = String(formData.get("name") ?? "").trim().slice(0, 80);
-  const detail = String(formData.get("detail") ?? "").trim().slice(0, 80) || null;
-  const capRaw = String(formData.get("capacity") ?? "").trim();
-  const capacity = capRaw ? Number(capRaw) : null;
-  const color = String(formData.get("color") ?? "#2563eb");
-  const active = formData.get("active") === "on";
-
-  if (type !== "kendaraan") return { message: "Jenis tidak valid." };
-  if (!name) return { message: "Nama wajib diisi." };
-  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000))
-    return { message: "Kapasitas harus angka bulat positif." };
-  if (!/^#[0-9a-f]{6}$/i.test(color)) return { message: "Warna tidak valid." };
-
-  if (id) {
-    await db.update(resources).set({ name, detail, capacity, color, active }).where(eq(resources.id, id));
-  } else {
-    await db.insert(resources).values({ type, name, detail, capacity, color, active: true });
+/** Assign or change the driver of a trip that is already approved. */
+export async function assignDriver(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const row = await getBookingById(String(formData.get("id") ?? ""));
+  if (!row || row.booking.isBlock || !ACTIVE_STATUSES.includes(row.booking.status)) return { message: "Perjalanan tidak ditemukan atau belum disetujui." };
+  const { booking, resource } = row;
+  const driverId = Number(formData.get("driverId")) || null;
+  const driver = await getDriver(driverId);
+  if (driverId && !driver?.active) return { message: "Driver tidak ditemukan atau nonaktif." };
+  if (driverId === booking.driverId) return { message: "Driver tidak berubah." };
+  try {
+    const updated = await db.transaction(async (tx) => {
+      if (driverId) {
+        await lockDriver(tx, driverId);
+        if ((await busyDriverIds(booking.startAt, booking.endAt, booking.id, tx)).has(driverId))
+          throw new Conflict(`${driver!.name} sudah bertugas atau tidak tersedia pada tanggal ini.`);
+      }
+      const [u] = await tx.update(bookings).set({ driverId, updatedAt: new Date() }).where(eq(bookings.id, booking.id)).returning();
+      await logEvent(booking.id, "driver", admin.name, driver ? `Driver: ${driver.name}` : "Driver dikosongkan", tx);
+      return u;
+    });
+    await mailStatusChanged(updated, resource, { driver, driverChanged: true });
+  } catch (e) {
+    if (e instanceof Conflict) return { message: e.message };
+    throw e;
   }
   revalidatePath("/", "layout");
-  return { message: id ? "Perubahan disimpan." : "Berhasil ditambahkan." };
+  return { ok: true, message: driver ? `${driver.name} ditugaskan. Pemohon diberi tahu lewat email.` : "Driver dikosongkan." };
 }
 
 /**
@@ -141,40 +159,8 @@ export async function createBlock(_prev: FormState, formData: FormData): Promise
   if (!range || range.endAt <= range.startAt) return { message: "Rentang tanggal tidak valid.", values };
   const { startAt, endAt } = range;
 
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const rnd = Array.from(randomBytes(4), (b) => alphabet[b % alphabet.length]).join("");
   try {
-    await db.transaction(async (tx) => {
-      await lockResource(tx, resourceId);
-      const conflicts = await findConflicts(resourceId, startAt, endAt, undefined, tx);
-      if (conflicts.length) {
-        const c = conflicts[0];
-        throw new Conflict(
-          `Sudah ada jadwal disetujui ${c.code} (${c.employeeName}) pada ${formatRange(c.startAt, c.endAt)}. Batalkan/alihkan jadwal tersebut terlebih dahulu.`,
-        );
-      }
-      const [row] = await tx
-        .insert(bookings)
-        .values({
-          code: `BLK-${startAt.toISOString().slice(2, 7).replace("-", "")}-${rnd}`,
-          type: resource.type,
-          resourceId,
-          requestedResourceId: resourceId,
-          email: "-",
-          employeeName: "Subbagian Umum",
-          unit: "Subbagian Umum",
-          activity: reason,
-          participants: 0,
-          notes,
-          startAt,
-          endAt,
-          status: "disetujui",
-          isBlock: true,
-          decidedAt: new Date(),
-        })
-        .returning();
-      await logEvent(row.id, "diblokir", admin.name, reason, tx);
-    });
+    await db.transaction((tx) => insertBlock(tx, { resource, reason, notes, startAt, endAt, actor: admin.name }));
   } catch (e) {
     if (e instanceof Conflict) return { message: e.message, values };
     throw e;

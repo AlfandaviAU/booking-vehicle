@@ -8,15 +8,15 @@ export function cn(...c: (string | false | null | undefined)[]) {
 }
 
 const btn = {
-  primary: "bg-blue-800 text-white hover:bg-blue-900 disabled:bg-blue-800/60",
-  secondary: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700",
-  danger: "bg-rose-600 text-white hover:bg-rose-700",
-  info: "bg-sky-600 text-white hover:bg-sky-700",
+  primary: "bg-brand text-white hover:bg-brand-800",
+  secondary: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100",
+  success: "bg-emerald-700 text-white hover:bg-emerald-800",
+  danger: "bg-rose-700 text-white hover:bg-rose-800",
+  info: "bg-sky-700 text-white hover:bg-sky-800",
   ghost: "text-slate-700 hover:bg-slate-100",
 };
 const btnBase =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center min-h-11 gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Button({
   variant = "primary",
@@ -34,10 +34,11 @@ export function LinkButton({
   return <Link className={cn(btnBase, btn[variant], className)} {...props} />;
 }
 
-export function Card({ className, ...props }: ComponentProps<"div">) {
+/** `flush`: no padding, for lists and tables that run edge to edge. */
+export function Card({ className, flush, ...props }: ComponentProps<"div"> & { flush?: boolean }) {
   return (
     <div
-      className={cn("rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6", className)}
+      className={cn("rounded-3xl bg-white ring-1 ring-slate-200", !flush && "p-5 sm:p-6", className)}
       {...props}
     />
   );
@@ -108,7 +109,7 @@ export function Field({
 }
 
 export const inputClass =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-slate-900 shadow-sm ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-700 aria-invalid:ring-rose-500 text-base sm:text-sm";
+  "block min-h-11 w-full rounded-xl border-0 bg-white px-3.5 py-2 text-slate-900 ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-700 aria-invalid:ring-rose-500 text-base sm:text-sm";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input id={props.name} className={cn(inputClass, className)} {...props} />;
@@ -130,13 +131,13 @@ export function Alert({
   children: ReactNode;
 }) {
   const styles = {
-    info: "bg-blue-50 text-blue-900 ring-blue-200",
+    info: "bg-brand-50 text-brand-900 ring-brand-200",
     error: "bg-rose-50 text-rose-900 ring-rose-200",
     success: "bg-emerald-50 text-emerald-900 ring-emerald-200",
     warning: "bg-amber-50 text-amber-900 ring-amber-200",
   };
   return (
-    <div role="status" className={cn("rounded-lg px-4 py-3 text-sm ring-1", styles[tone])}>
+    <div role="status" className={cn("rounded-xl px-4 py-3 text-sm ring-1", styles[tone])}>
       {children}
     </div>
   );
@@ -144,4 +145,54 @@ export function Alert({
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded-2xl bg-slate-200/70", className)} />;
+}
+
+export type Tone = "ok" | "warn" | "bad" | "info" | "neutral";
+const TONE: Record<Tone, string> = {
+  ok: "bg-emerald-100 text-emerald-800",
+  warn: "bg-amber-100 text-amber-800",
+  bad: "bg-rose-100 text-rose-800",
+  info: "bg-brand-100 text-brand",
+  neutral: "bg-slate-100 text-slate-600",
+};
+
+export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", TONE[tone])}>{children}</span>;
+}
+
+export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-slate-100 text-slate-500 [&_svg]:size-6">{icon}</span>
+      <p className="font-semibold">{title}</p>
+      {children && <div className="mt-1 max-w-sm text-sm text-slate-500">{children}</div>}
+    </div>
+  );
+}
+
+export function SectionTitle({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+        {description && <p className="text-sm text-slate-500">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Number tile: label on top, big value, small note. */
+export function Stat({ icon, label, value, sub, tone = "neutral", href }: { icon: ReactNode; label: string; value: ReactNode; sub?: string; tone?: Tone; href?: string }) {
+  const body = (
+    <Card flush className={cn("h-full p-4", href && "transition hover:ring-slate-400")}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-[18px]", TONE[tone])} aria-hidden>{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
+    </Card>
+  );
+  return href ? <Link href={href} className="block rounded-3xl">{body}</Link> : body;
 }

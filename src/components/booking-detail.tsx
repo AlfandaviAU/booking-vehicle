@@ -1,4 +1,4 @@
-import type { Booking, Resource } from "@/db/schema";
+import type { Booking, Driver, Resource } from "@/db/schema";
 import { NATURE_LABEL, TYPE_LABEL } from "@/lib/constants";
 import { formatRange, formatShortDate, formatTime } from "@/lib/time";
 import { StatusBadge } from "./ui";
@@ -7,11 +7,13 @@ export function BookingDetail({
   booking: b,
   resource,
   requested,
+  driver,
   showEmail = true,
 }: {
   booking: Booking;
   resource: Resource;
   requested?: Resource | null;
+  driver?: Driver | null;
   showEmail?: boolean;
 }) {
   const isRoom = b.type === "ruangan";
@@ -38,7 +40,7 @@ export function BookingDetail({
   rows.push([b.isBlock ? "Alasan" : isRoom ? "Nama Kegiatan" : "Nomor Dasar Penugasan", b.activity]);
   if (b.destination) rows.push(["Tujuan", b.destination]);
   if (!b.isBlock) rows.push([isRoom ? "Estimasi Peserta" : "Jumlah Penumpang", `${b.participants} orang`]);
-  if (b.needDriver !== null && !isRoom && !b.isBlock) rows.push(["Pengemudi", b.needDriver ? "Perlu pengemudi" : "Menyetir sendiri"]);
+  if (b.needDriver !== null && !isRoom && !b.isBlock) rows.push(["Driver", b.needDriver || driver ? <DriverLine key="d" driver={driver} status={b.status} /> : "Menyetir sendiri"]);
   if (b.nature)
     rows.push(["Sifat Kegiatan", b.nature === "lainnya" ? `Lainnya: ${b.natureOther ?? "-"}` : NATURE_LABEL[b.nature]]);
   if (b.notes) rows.push(["Catatan", b.notes]);
@@ -58,5 +60,20 @@ export function BookingDetail({
         </div>
       ))}
     </dl>
+  );
+}
+
+function DriverLine({ driver, status }: { driver?: Driver | null; status: Booking["status"] }) {
+  if (!driver) return <span className="text-slate-500">Perlu driver, belum ditentukan</span>;
+  const confirmed = status === "disetujui" || status === "dialihkan";
+  return (
+    <>
+      {driver.name}
+      {confirmed ? (
+        driver.phone && <a href={`tel:${driver.phone.replace(/[^\d+]/g, "")}`} className="ml-2 font-semibold text-brand-800 underline underline-offset-2">{driver.phone}</a>
+      ) : (
+        <span className="text-slate-500"> (diminta)</span>
+      )}
+    </>
   );
 }

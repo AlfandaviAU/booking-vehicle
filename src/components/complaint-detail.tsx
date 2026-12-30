@@ -75,15 +75,15 @@ export function ComplaintFiles({ files, base }: { files: ComplaintFile[]; base: 
               <ul className="mt-2 space-y-2">
                 {list.map((f) => (
                   <li key={f.id} className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
-                    {f.contentType.startsWith("image/") ? <ImageIcon className="size-5 shrink-0 text-blue-700" /> : <FileText className="size-5 shrink-0 text-blue-700" />}
+                    {f.contentType.startsWith("image/") ? <ImageIcon className="size-5 shrink-0 text-brand-700" /> : <FileText className="size-5 shrink-0 text-brand-700" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{f.filename}</span>
                       <span className="text-xs text-slate-500">{size(f.size)}</span>
                     </span>
-                    <a href={`${base}/${f.id}`} target="_blank" rel="noopener" className="grid size-10 place-items-center rounded-lg text-blue-800 hover:bg-blue-50" aria-label={`Lihat ${f.filename}`}>
+                    <a href={`${base}/${f.id}`} target="_blank" rel="noopener" className="grid size-10 place-items-center rounded-lg text-brand-800 hover:bg-brand-50" aria-label={`Lihat ${f.filename}`}>
                       <Eye className="size-4" />
                     </a>
-                    <a href={`${base}/${f.id}?unduh=1`} className="grid size-10 place-items-center rounded-lg text-blue-800 hover:bg-blue-50" aria-label={`Unduh ${f.filename}`}>
+                    <a href={`${base}/${f.id}?unduh=1`} className="grid size-10 place-items-center rounded-lg text-brand-800 hover:bg-brand-50" aria-label={`Unduh ${f.filename}`}>
                       <Download className="size-4" />
                     </a>
                   </li>
@@ -109,7 +109,7 @@ export function ComplaintTimeline({ events }: { events: { id: number; action: st
     <ol className="relative space-y-4 border-l-2 border-slate-200 pl-5">
       {events.map((e) => (
         <li key={e.id} className="relative">
-          <span className="absolute top-1 -left-[27px] size-3 rounded-full bg-blue-700 ring-4 ring-white" />
+          <span className="absolute top-1 -left-[27px] size-3 rounded-full bg-brand-700 ring-4 ring-white" />
           <p className="text-sm">
             <span className="font-semibold">{EV_LABEL[e.action] ?? e.action}</span> <span className="text-slate-500">oleh {e.actor}</span>
           </p>

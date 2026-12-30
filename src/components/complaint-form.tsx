@@ -33,7 +33,7 @@ export function ComplaintForm({ user, prefix, today }: { user: { email: string; 
 
       <Section step={1} title="Data Pelapor">
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800">
             <UserRound className="size-5" />
           </span>
           <div className="min-w-0 text-sm">
@@ -52,8 +52,8 @@ export function ComplaintForm({ user, prefix, today }: { user: { email: string; 
         <Field label="Unit" name="unit" required error={e.unit}>
           <ChipPicker name="unit" options={UNITS} value={unit} onChange={setUnit} otherPlaceholder="Tulis nama unit" invalid={!!e.unit} />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 has-checked:bg-blue-50 has-checked:ring-blue-300">
-          <input type="checkbox" name="confidential" defaultChecked={v.confidential === "on"} className="mt-0.5 size-5 shrink-0 accent-blue-800" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 has-checked:bg-brand-50 has-checked:ring-brand-300">
+          <input type="checkbox" name="confidential" defaultChecked={v.confidential === "on"} className="mt-0.5 size-5 shrink-0 accent-brand-800" />
           <span>
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <Lock className="size-4" /> Rahasiakan identitas saya
@@ -80,7 +80,7 @@ export function ComplaintForm({ user, prefix, today }: { user: { email: string; 
                   onClick={() => setTheme(t.value)}
                   className={cn(
                     "min-h-12 rounded-lg px-3 py-2.5 text-left text-sm ring-1 transition",
-                    sel ? "bg-blue-50 font-medium ring-2 ring-blue-700" : "ring-slate-300 hover:bg-slate-50",
+                    sel ? "bg-brand-50 font-medium ring-2 ring-brand-700" : "ring-slate-300 hover:bg-slate-50",
                     e.theme && !sel && "ring-rose-300",
                   )}
                 >
@@ -150,7 +150,7 @@ function Section({ step, title, children }: { step: number; title: string; child
   return (
     <fieldset className="space-y-4">
       <legend className="mb-1 flex w-full items-center gap-3">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-900 text-xs font-bold text-white">{step}</span>
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-900 text-xs font-bold text-white">{step}</span>
         <span className="text-base font-semibold text-slate-900">{title}</span>
       </legend>
       {children}

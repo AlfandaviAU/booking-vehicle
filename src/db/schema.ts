@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   date,
   index,
   integer,
@@ -39,9 +40,64 @@ export const resources = pgTable("resources", {
   /** Vehicle: seats. Room: max participants. */
   capacity: integer("capacity"),
   color: text("color").notNull().default("#2563eb"),
+  /** mobil | motor */
+  kind: text("kind").notNull().default("mobil"),
+  /** Next routine service and STNK/tax deadline; drive the readiness status. */
+  serviceDue: date("service_due", { mode: "string" }),
+  taxDue: date("tax_due", { mode: "string" }),
+  year: integer("year"),
+  /** Paint color as on the STNK; `color` above is only the calendar color. */
+  paint: text("paint"),
+  transmission: text("transmission"),
+  fuel: text("fuel"),
+  odometer: integer("odometer"),
+  /** BMN asset number (kode barang / NUP) */
+  assetNo: text("asset_no"),
+  notes: text("notes"),
+  /** Set when resource_photos has a photo; doubles as its cache key. */
+  photoAt: timestamp("photo_at", { withTimezone: true }),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** Vehicle photo, resized in the browser before upload. Its own table so lists never load the bytes. */
+export const resourcePhotos = pgTable("resource_photos", {
+  resourceId: integer("resource_id")
+    .primaryKey()
+    .references(() => resources.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+});
+
+/** Office drivers that can be assigned to a vehicle booking. */
+export const drivers = pgTable("drivers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Days a driver can't drive (cuti, sakit, tugas lain); both dates inclusive. */
+export const driverOffs = pgTable(
+  "driver_offs",
+  {
+    id: serial("id").primaryKey(),
+    driverId: integer("driver_id")
+      .notNull()
+      .references(() => drivers.id, { onDelete: "cascade" }),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("driver_offs_driver_idx").on(t.driverId)],
+);
+
+export type Driver = typeof drivers.$inferSelect;
+export type DriverOff = typeof driverOffs.$inferSelect;
 
 export const bookings = pgTable(
   "bookings",
@@ -71,6 +127,8 @@ export const bookings = pgTable(
     /** Vehicle only */
     destination: text("destination"),
     needDriver: boolean("need_driver"),
+    /** Driver asked for by the employee; confirmed or changed by the admin on approval. */
+    driverId: integer("driver_id").references(() => drivers.id),
     notes: text("notes"),
 
     /** Vehicle bookings are whole WIB days: startAt = 00.00 of the first day, endAt = 00.00 after the last day. */
@@ -155,12 +213,78 @@ export const vehicleReturns = pgTable("vehicle_returns", {
   issues: text("issues").array().notNull().default([]),
   /** Free text for "lainnya" / extra explanation. */
   issueNotes: text("issue_notes"),
+  /** Borrower's rating of the vehicle, 1–5. */
+  rating: integer("rating"),
   /** Who filled in the form (borrower name or admin). */
   recordedBy: text("recorded_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type VehicleReturn = typeof vehicleReturns.$inferSelect;
+
+/* ---------- Kendala lapangan & pemeliharaan ---------- */
+
+/** Problem reported during a trip. Status: baru | ditangani | selesai. */
+export const fieldReports = pgTable(
+  "field_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    /** Vehicle at the time of the report (the booking may be moved later). */
+    resourceId: integer("resource_id")
+      .notNull()
+      .references(() => resources.id),
+    /** See FIELD_CATEGORIES */
+    category: text("category").notNull(),
+    urgent: boolean("urgent").notNull().default(false),
+    location: text("location").notNull(),
+    phone: text("phone").notNull(),
+    description: text("description").notNull(),
+    status: text("status").notNull().default("baru"),
+    response: text("response"),
+    respondedBy: text("responded_by"),
+    /** First response, for the response time. */
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("field_reports_booking_idx").on(t.bookingId), index("field_reports_status_idx").on(t.status)],
+);
+
+/** Service and repair log. Status: terjadwal | selesai | batal. */
+export const maintenances = pgTable(
+  "maintenances",
+  {
+    id: serial("id").primaryKey(),
+    resourceId: integer("resource_id")
+      .notNull()
+      .references(() => resources.id),
+    /** See MAINTENANCE_KINDS */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }).notNull(),
+    workshop: text("workshop"),
+    /** Rupiah */
+    cost: integer("cost"),
+    notes: text("notes"),
+    status: text("status").notNull().default("terjadwal"),
+    completedOn: date("completed_on", { mode: "string" }),
+    /** What triggered it, if anything. */
+    returnId: integer("return_id").references(() => vehicleReturns.id, { onDelete: "set null" }),
+    reportId: uuid("report_id").references(() => fieldReports.id, { onDelete: "set null" }),
+    /** The "Tidak tersedia" block it put on the calendar. */
+    blockId: uuid("block_id").references(() => bookings.id, { onDelete: "set null" }),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("maintenances_resource_idx").on(t.resourceId), index("maintenances_status_idx").on(t.status)],
+);
+
+export type FieldReport = typeof fieldReports.$inferSelect;
+export type Maintenance = typeof maintenances.$inferSelect;
 
 /* ---------- Pengaduan internal ---------- */
 

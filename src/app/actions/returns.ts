@@ -19,6 +19,7 @@ const schema = z.object({
     message: "Pilih kondisi kebersihan",
   }),
   needsRepair: z.enum(["ya", "tidak"], { message: "Pilih salah satu" }),
+  rating: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
   issueNotes: z.string().trim().max(1000, "Maks. 1000 karakter").optional(),
 });
 
@@ -55,6 +56,7 @@ async function record(row: Row, formData: FormData, recordedBy: string): Promise
         cleanliness: d.cleanliness,
         needsRepair: d.needsRepair === "ya",
         issues,
+        rating: d.rating ?? null,
         issueNotes: d.issueNotes || null,
         recordedBy,
       })

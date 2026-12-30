@@ -19,7 +19,7 @@ import { clientIp, rateLimit } from "@/lib/security";
 import type { FormState } from "./booking";
 
 const safeNext = (n: unknown) =>
-  typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/";
+  typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/beranda";
 
 const SENT = "Link verifikasi telah dikirim. Buka email Anda dan tekan tombol “Lanjutkan pendaftaran” (berlaku 30 menit).";
 
@@ -94,7 +94,7 @@ export async function completeRegistration(_prev: FormState, formData: FormData)
   if (!created) return { message: "Email ini sudah terdaftar. Silakan masuk." };
 
   await createSession({ email: t.email, name: parsed.data.name, sv: created.sv });
-  redirect("/?selamat=1");
+  redirect("/beranda?selamat=1");
 }
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {

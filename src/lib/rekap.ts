@@ -4,7 +4,7 @@ import { ACTIVE_STATUSES } from "./constants";
 import { listResources, recapRows } from "./data";
 import { addDays, daysWithin, isValidMonth, shiftMonth, startOfWibDay, todayWib } from "./time";
 
-export type RecapRow = { booking: Booking; resource: Resource; ret: VehicleReturn | null };
+export type RecapRow = { booking: Booking; resource: Resource; ret: VehicleReturn | null; driverName: string | null };
 
 export type VehicleSummary = {
   resource: Resource;
