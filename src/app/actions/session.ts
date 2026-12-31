@@ -5,13 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, users } from "@/db";
 import {
-  allowedDomainsText,
   createSession,
   destroySession,
   isAllowedEmail,
-  isAllowedRegistration,
-  registrationDomain,
 } from "@/lib/auth";
+import { ALLOWED_DOMAIN } from "@/lib/constants";
 import { mailAlreadyRegistered, mailRegisterLink } from "@/lib/mail";
 import { REGISTER_VALID_MIN, createRegisterToken, readRegisterToken, registerUrl } from "@/lib/register-token";
 import { fakeVerify, hashPassword, newPasswordSchema, verifyPassword } from "@/lib/password";
@@ -23,11 +21,10 @@ const safeNext = (n: unknown) =>
 
 const SENT = "Link verifikasi telah dikirim. Buka email Anda dan tekan tombol “Lanjutkan pendaftaran” (berlaku 30 menit).";
 
-/** Turns "nama.pegawai" into "nama.pegawai@kemenkeu.go.id" when the form shows a fixed domain. */
+/** Turns "nama.pegawai" into "nama.pegawai@kemenkeu.go.id" (the form shows the domain as a fixed suffix). */
 function fullEmail(input: string) {
   const v = input.trim().toLowerCase().slice(0, 254);
-  const domain = registrationDomain();
-  return !v.includes("@") && domain ? `${v}@${domain}` : v;
+  return v && !v.includes("@") ? `${v}@${ALLOWED_DOMAIN}` : v;
 }
 
 /**
@@ -38,8 +35,8 @@ export async function startRegistration(_prev: FormState, formData: FormData): P
   const email = fullEmail(String(formData.get("email") ?? ""));
   const values = { email: String(formData.get("email") ?? "").slice(0, 254) };
   if (!z.email().safeParse(email).success) return { errors: { email: "Format email tidak valid" }, values };
-  if (!isAllowedRegistration(email))
-    return { errors: { email: `Pendaftaran hanya untuk email ${allowedDomainsText() ?? "yang diizinkan"}.` }, values };
+  if (!isAllowedEmail(email))
+    return { errors: { email: `Pendaftaran hanya untuk email @${ALLOWED_DOMAIN}.` }, values };
 
   const [byIp, byEmail] = await Promise.all([
     rateLimit("register-ip", await clientIp(), 10, 3600),
@@ -69,7 +66,7 @@ const completeSchema = z
 /** Registration step 2 (from the emailed link): set name + password and create the account. */
 export async function completeRegistration(_prev: FormState, formData: FormData): Promise<FormState> {
   const t = readRegisterToken(String(formData.get("token") ?? ""));
-  if (!t || !isAllowedRegistration(t.email))
+  if (!t || !isAllowedEmail(t.email))
     return { message: "Link pendaftaran tidak valid atau sudah kedaluwarsa. Silakan daftar ulang." };
   const raw = {
     name: String(formData.get("name") ?? ""),
@@ -118,6 +115,8 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const ok = user ? await verifyPassword(password, user.passwordHash) : (await fakeVerify(password), false);
   // Same message for unknown email and wrong password.
   if (!ok || !user || !isAllowedEmail(email)) return { message: "Email atau password salah.", values };
+  // Only told to someone who knows the password, so it doesn't reveal which accounts exist.
+  if (user.deactivatedAt) return { message: "Akun Anda dinonaktifkan. Hubungi Subbagian Umum untuk mengaktifkannya kembali.", values };
 
   await createSession({ email: user.email, name: user.name, sv: user.sessionVersion });
   if (user.mustChangePassword) redirect("/ganti-password?reset=1");

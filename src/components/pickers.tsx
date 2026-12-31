@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock } from "lucide-react";
 import { addDays, shiftMonth } from "@/lib/time";
 import { cn, inputClass } from "./ui";
 
@@ -26,9 +26,34 @@ function usePopover() {
   return { open, setOpen, ref };
 }
 
+/** Floats above everything (top layer, so no card can clip it), next to its anchor and always inside the screen. */
+function Panel({ anchor, className, ...props }: ComponentProps<"div"> & { anchor: RefObject<HTMLDivElement | null> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    el.showPopover();
+    const place = () => {
+      const a = anchor.current!.getBoundingClientRect();
+      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      const below = window.innerHeight - a.bottom;
+      const top = below < h + 16 && a.top > below ? a.top - h - 8 : a.bottom + 8;
+      el.style.top = `${Math.max(8, top)}px`;
+      el.style.left = `${Math.max(8, Math.min(a.left, window.innerWidth - w - 8))}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor]);
+  return <div ref={ref} popover="manual" role="dialog" className={cn("fixed inset-auto m-0 rounded-2xl bg-white p-3 text-slate-900 shadow-xl ring-1 ring-slate-200", className)} {...props} />;
+}
+
 const triggerClass = cn(
   inputClass,
-  "flex h-10 items-center gap-2 text-left aria-expanded:ring-2 aria-expanded:ring-brand-700 data-invalid:ring-rose-500",
+  "flex items-center gap-2 text-left aria-expanded:ring-2 aria-expanded:ring-brand-700 data-invalid:ring-rose-500",
 );
 
 /* ---------- DatePicker ---------- */
@@ -41,6 +66,7 @@ const longFmt = new Intl.DateTimeFormat("id-ID", {
   year: "numeric",
   timeZone: "UTC",
 });
+const fullFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" });
 const monthFmt = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 
@@ -52,6 +78,7 @@ export function DatePicker({
   min,
   max,
   invalid,
+  clearable,
   placeholder = "Pilih tanggal",
   today,
 }: {
@@ -62,13 +89,20 @@ export function DatePicker({
   min?: string;
   max?: string;
   invalid?: boolean;
+  /** Optional field: offers "Kosongkan". */
+  clearable?: boolean;
   placeholder?: string;
   today: string;
 }) {
   const { open, setOpen, ref } = usePopover();
   const [month, setMonth] = useState((value || min || today).slice(0, 7));
   const labelId = useId();
-
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pick = (d: string) => {
+    onChange(d);
+    setOpen(false);
+    trigger.current?.focus();
+  };
 
   const first = `${month}-01`;
   const lead = (utc(first).getUTCDay() + 6) % 7;
@@ -79,6 +113,7 @@ export function DatePicker({
     <div ref={ref} className="relative">
       <input type="hidden" name={name} value={value} />
       <button
+        ref={trigger}
         type="button"
         id={id ?? name}
         aria-haspopup="dialog"
@@ -96,33 +131,19 @@ export function DatePicker({
         </span>
       </button>
       {open && (
-        <div
-          role="dialog"
+        <Panel
+          anchor={ref}
           aria-labelledby={labelId}
-          className="absolute z-40 mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200"
+          className="w-[min(20rem,calc(100vw-1rem))]"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setMonth(shiftMonth(month, -1))}
-              disabled={!!min && `${month}-01` <= min}
-              className="rounded-lg p-1.5 hover:bg-slate-100 disabled:opacity-30"
-              aria-label="Bulan sebelumnya"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span id={labelId} className="text-sm font-semibold capitalize">
+          <div className="mb-2 flex items-center">
+            <Nav label="Tahun sebelumnya" icon={ChevronsLeft} disabled={!!min && first <= min} onClick={() => setMonth(shiftMonth(month, -12))} />
+            <Nav label="Bulan sebelumnya" icon={ChevronLeft} disabled={!!min && first <= min} onClick={() => setMonth(shiftMonth(month, -1))} />
+            <span id={labelId} aria-live="polite" className="flex-1 text-center text-sm font-bold capitalize">
               {monthFmt.format(utc(first))}
             </span>
-            <button
-              type="button"
-              onClick={() => setMonth(shiftMonth(month, 1))}
-              disabled={!!max && `${shiftMonth(month, 1)}-01` > max}
-              className="rounded-lg p-1.5 hover:bg-slate-100 disabled:opacity-30"
-              aria-label="Bulan berikutnya"
-            >
-              <ChevronRight className="size-4" />
-            </button>
+            <Nav label="Bulan berikutnya" icon={ChevronRight} disabled={!!max && `${shiftMonth(month, 1)}-01` > max} onClick={() => setMonth(shiftMonth(month, 1))} />
+            <Nav label="Tahun berikutnya" icon={ChevronsRight} disabled={!!max && `${shiftMonth(month, 1)}-01` > max} onClick={() => setMonth(shiftMonth(month, 12))} />
           </div>
           <div className="grid grid-cols-7 text-center text-[11px] font-medium text-slate-500">
             {WEEKDAYS.map((d) => (
@@ -141,12 +162,12 @@ export function DatePicker({
                   key={d}
                   type="button"
                   disabled={off}
-                  onClick={() => {
-                    onChange(d);
-                    setOpen(false);
-                  }}
+                  aria-label={fullFmt.format(utc(d))}
+                  aria-current={d === today ? "date" : undefined}
+                  aria-pressed={sel}
+                  onClick={() => pick(d)}
                   className={cn(
-                    "h-9 rounded-lg text-sm tabular-nums transition",
+                    "h-10 rounded-lg text-sm tabular-nums transition focus-visible:outline-2 focus-visible:outline-brand-700",
                     !d.startsWith(month) && "text-slate-300",
                     d.startsWith(month) && weekend && !sel && "text-rose-600",
                     d === today && !sel && "font-bold ring-1 ring-brand-700 ring-inset",
@@ -159,21 +180,24 @@ export function DatePicker({
               );
             })}
           </div>
-          <div className="mt-2 flex justify-between border-t border-slate-100 pt-2 text-xs">
-            {!disabled(today) ? (
-              <button type="button" className="font-medium text-brand-800 hover:underline" onClick={() => { onChange(today); setOpen(false); }}>
-                Hari ini
-              </button>
-            ) : <span />}
-            {!disabled(addDays(today, 1)) && (
-              <button type="button" className="font-medium text-brand-800 hover:underline" onClick={() => { onChange(addDays(today, 1)); setOpen(false); }}>
-                Besok
-              </button>
-            )}
+          <div className="mt-2 flex gap-1 border-t border-slate-100 pt-2">
+            {!disabled(today) && <button type="button" className={quick} onClick={() => pick(today)}>Hari ini</button>}
+            {!disabled(addDays(today, 1)) && <button type="button" className={quick} onClick={() => pick(addDays(today, 1))}>Besok</button>}
+            {clearable && value && <button type="button" className={cn(quick, "ml-auto text-rose-700 hover:bg-rose-50")} onClick={() => pick("")}>Kosongkan</button>}
           </div>
-        </div>
+        </Panel>
       )}
     </div>
+  );
+}
+
+const quick = "min-h-10 rounded-lg px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50";
+
+function Nav({ label, icon: Icon, ...props }: { label: string; icon: typeof ChevronLeft; disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={label} className="grid size-10 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-30" {...props}>
+      <Icon className="size-4" />
+    </button>
   );
 }
 
@@ -218,7 +242,7 @@ export function TimePicker({
         </span>
       </button>
       {open && (
-        <div role="dialog" aria-label="Pilih jam" className="absolute right-0 z-40 mt-2 w-72 rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200 sm:left-0 sm:right-auto">
+        <Panel anchor={ref} aria-label="Pilih jam" className="w-72">
           <p className="mb-1.5 text-xs font-medium text-slate-500">Jam</p>
           <div className="grid grid-cols-6 gap-1">
             {HOURS.map((h) => {
@@ -260,7 +284,7 @@ export function TimePicker({
             ))}
           </div>
           <p className="mt-2 text-[11px] text-slate-500">Pilih jam, lalu menit. Format 24 jam (13.00 = pukul 1 siang).</p>
-        </div>
+        </Panel>
       )}
     </div>
   );
@@ -354,9 +378,9 @@ export function ChipPicker({
 
 /* ---------- self-managed variants for simple (uncontrolled) forms ---------- */
 
-export function DateField(props: { name: string; defaultValue?: string; min?: string; today: string }) {
+export function DateField(props: { name: string; defaultValue?: string; min?: string; max?: string; today: string; clearable?: boolean }) {
   const [v, setV] = useState(props.defaultValue ?? "");
-  return <DatePicker name={props.name} value={v} onChange={setV} min={props.min} today={props.today} />;
+  return <DatePicker name={props.name} value={v} onChange={setV} min={props.min} max={props.max} today={props.today} clearable={props.clearable} />;
 }
 
 export function TimeField(props: { name: string; defaultValue?: string }) {

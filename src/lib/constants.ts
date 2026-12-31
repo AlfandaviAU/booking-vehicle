@@ -4,6 +4,9 @@ export const OFFICE_NAME = "KPKNL Singaraja";
 export const APP_NAME = "MANDARA RAJA";
 export const APP_MEANING = "Manajemen Kendaraan KPKNL Singaraja";
 
+/** Email domain of the employees. Who may register and sign in is decided in isAllowedEmail (lib/auth.ts). */
+export const ALLOWED_DOMAIN = "kemenkeu.go.id";
+
 /** Password an admin reset sets on an account. The user should change it right after signing in. */
 export const RESET_PASSWORD = "password123";
 
@@ -67,12 +70,19 @@ export const FIELD_CATEGORIES = [
   { value: "ban", label: "Ban bocor / pecah" },
   { value: "mesin", label: "Mesin mogok / overheat" },
   { value: "rem", label: "Rem bermasalah" },
+  { value: "ac", label: "AC tidak dingin" },
   { value: "kelistrikan", label: "Aki / kelistrikan / lampu" },
   { value: "kecelakaan", label: "Kecelakaan" },
   { value: "perjalanan", label: "Perubahan jadwal / keterlambatan" },
   { value: "lainnya", label: "Lainnya" },
 ] as const;
 export const FIELD_CATEGORY_LABEL = Object.fromEntries(FIELD_CATEGORIES.map((c) => [c.value, c.label])) as Record<string, string>;
+
+/** Category as shown to people: "Lainnya" comes with what the employee typed. */
+export const fieldCategoryText = (r: { category: string; categoryOther: string | null }) => {
+  const label = FIELD_CATEGORY_LABEL[r.category] ?? r.category;
+  return r.categoryOther ? `${label}: ${r.categoryOther}` : label;
+};
 
 export const FIELD_STATUSES = ["baru", "ditangani", "selesai"] as const;
 export type FieldStatus = (typeof FIELD_STATUSES)[number];

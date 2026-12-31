@@ -67,3 +67,82 @@ body {
   height: 14px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14'%3E%3Cpath d='M0 13.5h24' stroke='%23e2c574'/%3E%3Cpath d='M1 13 12 1l11 12z' fill='%23e2c574'/%3E%3Cpath d='m12 5 4 4.2-4 3.4-4-3.4z' fill='%231a2445'/%3E%3C/svg%3E") repeat-x center bottom;
 }
+
+/* Landing page: the car of components/booking-road.tsx. It stops at 16%, 50% and 84% of the road. */
+.road {
+  container-type: inline-size;
+}
+.road-car {
+  transform: translateX(calc(84cqw - 50%));
+}
+.road-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .road-car {
+    animation: road-drive 12s ease-in-out infinite;
+  }
+  .road-wheel {
+    animation: road-spin 12s ease-in-out infinite;
+  }
+  .road-lit-1 {
+    animation: road-lit-1 12s infinite both;
+  }
+  .road-lit-2 {
+    animation: road-lit-2 12s infinite both;
+  }
+  .road-lit-3 {
+    animation: road-lit-3 12s infinite both;
+  }
+  .road-paused * {
+    animation-play-state: paused;
+  }
+  /* one gold shine over the app name when the page opens */
+  .shine {
+    background: linear-gradient(100deg, var(--color-gold) 40%, #fffbea 50%, var(--color-gold) 60%) 100% 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: shine 1.8s 0.4s ease-out both;
+  }
+}
+@media (forced-colors: active) {
+  .shine {
+    color: CanvasText;
+  }
+}
+@keyframes road-drive {
+  0% { transform: translateX(-100%); }
+  14%, 24% { transform: translateX(calc(16cqw - 50%)); }
+  40%, 50% { transform: translateX(calc(50cqw - 50%)); }
+  66%, 76% { transform: translateX(calc(84cqw - 50%)); }
+  90%, 100% { transform: translateX(100cqw); }
+}
+@keyframes road-spin {
+  0% { transform: rotate(0); }
+  14%, 24% { transform: rotate(720deg); }
+  40%, 50% { transform: rotate(1800deg); }
+  66%, 76% { transform: rotate(2880deg); }
+  90%, 100% { transform: rotate(3600deg); }
+}
+@keyframes road-lit-1 {
+  0%, 12% { opacity: 0; transform: scale(0.6); }
+  15% { opacity: 1; transform: scale(1.15); }
+  17%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes road-lit-2 {
+  0%, 38% { opacity: 0; transform: scale(0.6); }
+  41% { opacity: 1; transform: scale(1.15); }
+  43%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes road-lit-3 {
+  0%, 64% { opacity: 0; transform: scale(0.6); }
+  67% { opacity: 1; transform: scale(1.15); }
+  69%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes shine {
+  to { background-position: 0 0; }
+}

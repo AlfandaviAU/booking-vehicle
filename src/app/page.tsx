@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarSearch, Car, Headset, MessageSquareWarning, UserCheck, Wrench, Zap } from "lucide-react";
+import { CalendarSearch, Car, Headset, MessageSquareWarning, SquareCheck, UserCheck, Wrench, Zap } from "lucide-react";
 import kantor from "@/assets/kantor.webp";
 import { CandiBentar, Tumpal } from "@/components/bali";
+import { BookingRoad } from "@/components/booking-road";
 import { BrandLogo } from "@/components/logo";
 import { cn } from "@/components/ui";
 import { APP_MEANING, APP_NAME, OFFICE_NAME } from "@/lib/constants";
@@ -16,12 +17,12 @@ export const metadata: Metadata = {
 };
 
 const features = [
-  { icon: CalendarSearch, name: "Transparansi Ketersediaan", text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
-  { icon: Zap, name: "Peminjaman Cepat", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
-  { icon: UserCheck, name: "Kesiapan Driver", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
-  { icon: Car, name: "Kesiapan Kendaraan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
-  { icon: Headset, name: "Tim Responsif", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
-  { icon: Wrench, name: "Evaluasi dan Pemeliharaan", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
+  { icon: CalendarSearch, name: "Transparansi Ketersediaan", brief: <>Jadwal <em>real-time</em></>, text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
+  { icon: Zap, name: "Peminjaman Cepat", brief: "Persetujuan instan", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
+  { icon: UserCheck, name: "Kesiapan Driver", brief: "Siap sedia", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
+  { icon: Car, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
+  { icon: Headset, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
+  { icon: Wrench, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
 ];
 
 const services = [
@@ -39,7 +40,7 @@ const services = [
     no: "02 / Pengaduan",
     name: "Pengaduan Internal",
     tag: "Identitas dapat dirahasiakan",
-    text: "Sampaikan keluhan terkait pelayanan dan lingkungan kerja, lengkap dengan bukti dan dokumen pendukung, lalu pantau tindak lanjutnya.",
+    text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja, lengkap dengan bukti dan dokumen pendukung, lalu pantau tindak lanjutnya.",
     href: "/pengaduan",
     cta: "Masuk ke Layanan Pengaduan",
   },
@@ -53,7 +54,7 @@ const steps = [
 ];
 
 const faqs = [
-  { q: "Siapa yang dapat menggunakan portal ini?", a: `Pegawai ${OFFICE_NAME} yang sudah memiliki akun. Jika belum, pilih Daftar, lalu ikuti link verifikasi yang dikirim ke email Anda.` },
+  { q: "Siapa yang dapat menggunakan portal ini?", a: `Pegawai ${OFFICE_NAME} yang memiliki akun resmi kemenkeu.go.id dan telah mendapatkan persetujuan dari tim ${APP_NAME}.` },
   { q: "Apa yang perlu disiapkan sebelum mengajukan?", a: "Nomor dasar penugasan (Surat Tugas atau Nota Dinas), tujuan, jumlah penumpang, dan tanggal pemakaian. Satu pengajuan berlaku paling lama 14 hari." },
   { q: "Bagaimana jika kendaraan yang dipilih sudah terpakai?", a: "Formulir langsung memberi tahu jika jadwalnya bentrok dan menampilkan kendaraan lain yang tersedia. Subbagian Umum juga dapat mengalihkan pengajuan ke kendaraan lain." },
   { q: "Bagaimana saya tahu pengajuan disetujui?", a: "Anda menerima email beserta undangan kalender. Terima undangannya agar perjalanan tercatat di kalender Outlook dan Microsoft Teams." },
@@ -88,15 +89,15 @@ export default function Landing() {
             <Link href="/beranda" className={cn(ghost, "min-h-11 shrink-0 px-5 text-sm")}>Masuk</Link>
           </div>
 
-          <div className="grid gap-10 py-14 lg:grid-cols-[1fr_340px] lg:items-center lg:py-20">
+          <div className="grid gap-10 pt-14 pb-16 lg:grid-cols-[1fr_340px] lg:items-center lg:pt-16 lg:pb-10">
             <div>
-              <p className="text-3xl font-bold tracking-[0.05em] text-gold sm:text-4xl">{APP_NAME}</p>
+              <p className="shine w-fit text-3xl font-bold tracking-[0.05em] text-gold sm:text-4xl">{APP_NAME}</p>
               <p className="mt-1 text-sm font-semibold tracking-wide text-gold">{APP_MEANING}</p>
               <h1 className="mt-6 text-4xl leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl lg:text-[56px]">
                 Portal Manajemen Kendaraan Operasional
               </h1>
-              <p className="mt-6 max-w-xl text-lg text-white/80">
-                Mobilitas terkoordinasi, tugas terlayani. Peminjaman kendaraan dinas dan pengaduan internal dalam satu tempat.
+              <p className="mt-6 max-w-xl text-lg text-gold">
+                Mobilitas terkoordinasi, tugas terlayani.<br /><span className="text-white/80">Peminjaman kendaraan dinas dan pengaduan internal dalam satu tempat.</span>
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#layanan" className={gold}>Pilih layanan ↓</a>
@@ -107,13 +108,20 @@ export default function Landing() {
               <p className={eyebrow}>Sarana mobilitas kedinasan</p>
               <p className="mt-4 text-8xl leading-none font-bold tracking-tighter">{features.length}</p>
               <p className="mt-4 text-2xl leading-tight font-bold">Fitur untuk kelancaran tugas</p>
-              <ul className="mt-5 space-y-1 border-t border-brand/20 pt-5 text-sm font-medium">
-                {features.map((f) => <li key={f.name}>{f.name}</li>)}
+              <ul className="mt-5 space-y-2 border-t border-brand/20 pt-5 text-sm">
+                {features.map((f) => (
+                  <li key={f.name} className="flex items-start gap-2">
+                    <SquareCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span><strong className="font-bold">{f.name}</strong> – {f.brief}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
 
-          <p className="border-t border-white/15 py-6 text-sm text-white/80">
+          <BookingRoad />
+
+          <p className="py-6 text-sm text-white/80">
             Melayani Sepenuh Hati dengan Semangat SAKTI (Santun, Akuntabel, Kolaborasi, Transparansi, Integritas)
           </p>
         </div>

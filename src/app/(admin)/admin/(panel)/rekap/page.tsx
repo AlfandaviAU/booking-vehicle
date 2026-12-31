@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { CalendarDays, CheckCircle2, Download, KeyRound, ListChecks, Wrench } from "lucide-react";
-import { Card, Input, PageHeader, Select, Skeleton, StatusBadge, cn } from "@/components/ui";
+import { DateField } from "@/components/pickers";
+import { Card, Field, PageHeader, Select, Skeleton, StatusBadge, cn } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { CLEANLINESS_LABEL, ISSUE_LABEL } from "@/lib/constants";
 import { buildRecap, parseRecapFilter } from "@/lib/rekap";
@@ -38,14 +39,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/rekap
     <div className="space-y-6">
       <Card className="space-y-4">
         <form className="grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end" action="/admin/rekap">
-          <label className="text-sm font-medium text-slate-800">
-            Dari tanggal
-            <Input type="date" name="dari" defaultValue={filter.from} className="mt-1.5" />
-          </label>
-          <label className="text-sm font-medium text-slate-800">
-            Sampai tanggal
-            <Input type="date" name="sampai" defaultValue={filter.to} className="mt-1.5" />
-          </label>
+          {/* key: follow the filter when it changes through a link */}
+          <Field label="Dari tanggal" name="dari"><DateField key={filter.from} name="dari" today={today} defaultValue={filter.from} /></Field>
+          <Field label="Sampai tanggal" name="sampai"><DateField key={filter.to} name="sampai" today={today} defaultValue={filter.to} /></Field>
           <label className="text-sm font-medium text-slate-800">
             Kendaraan
             <Select name="kendaraan" defaultValue={filter.vehicleId ? String(filter.vehicleId) : ""} className="mt-1.5">

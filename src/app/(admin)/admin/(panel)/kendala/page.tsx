@@ -5,7 +5,7 @@ import { CheckCircle2, MapPin, MessageCircle, Phone, Wrench } from "lucide-react
 import { RespondReportForm } from "@/components/fleet-forms";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Skeleton, cn } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { FIELD_CATEGORY_LABEL, FIELD_STATUSES, FIELD_STATUS_LABEL, FIELD_STATUS_TONE } from "@/lib/constants";
+import { fieldCategoryText, FIELD_STATUSES, FIELD_STATUS_LABEL, FIELD_STATUS_TONE } from "@/lib/constants";
 import { countOpenReports, listFieldReports } from "@/lib/fleet";
 import { formatShortDate, formatTime } from "@/lib/time";
 
@@ -49,7 +49,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/kendala"
         <Card key={r.id} className={cn(r.urgent && r.status !== "selesai" && "border-l-4 border-rose-700")}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="font-bold">{FIELD_CATEGORY_LABEL[r.category]}</h2>
+              <h2 className="font-bold">{fieldCategoryText(r)}</h2>
               <p className="text-sm text-slate-500">
                 {resource.name}{resource.detail && ` (${resource.detail})`}, <Link href={`/admin/pengajuan/${b.id}`} className="font-semibold text-brand-800 underline underline-offset-2">{b.code}</Link>
               </p>

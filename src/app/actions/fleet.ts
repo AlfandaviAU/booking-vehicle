@@ -8,7 +8,7 @@ import { bookings, db, driverOffs, drivers, fieldReports, maintenances, resource
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { Conflict, insertBlock, lockDriver, lockResource } from "@/lib/blocks";
 import { ACTIVE_STATUSES, FIELD_CATEGORIES, FIELD_STATUSES, MAINTENANCE_KINDS, type MaintenanceKind } from "@/lib/constants";
-import { getResource } from "@/lib/data";
+import { getResource, listOperatorEmails } from "@/lib/data";
 import { getDriver, getFieldReport, listRunningTrips } from "@/lib/fleet";
 import { mailFieldReport, mailFieldReportUpdated } from "@/lib/mail";
 import { rateLimit } from "@/lib/security";
@@ -36,6 +36,7 @@ const done = () => revalidatePath("/", "layout");
 const reportSchema = z.object({
   code: z.string().min(1, "Pilih perjalanan"),
   category: z.enum(FIELD_CATEGORIES.map((c) => c.value) as [string, ...string[]], { message: "Pilih jenis kendala" }),
+  categoryOther: optional(100),
   location: z.string().trim().min(3, "Isi lokasi Anda saat ini").max(300),
   phone,
   description: z.string().trim().min(5, "Jelaskan kendalanya secara singkat").max(1000),
@@ -46,7 +47,9 @@ export async function submitFieldReport(_prev: FormState, formData: FormData): P
   const user = await requireUser("/kendala");
   const values = strings(formData);
   const parsed = reportSchema.safeParse(values);
-  if (!parsed.success) return { errors: firstErrors(parsed.error), values, message: CHECK };
+  const errors = parsed.success ? {} : firstErrors(parsed.error);
+  if (values.category === "lainnya" && !values.categoryOther?.trim()) errors.categoryOther = "Sebutkan jenis kendalanya";
+  if (!parsed.success || Object.keys(errors).length) return { errors, values, message: CHECK };
   const d = parsed.data;
   const trip = (await listRunningTrips(user.email)).find((t) => t.booking.code === d.code);
   if (!trip) return { errors: { code: "Perjalanan ini tidak sedang berjalan" }, values, message: CHECK };
@@ -59,13 +62,14 @@ export async function submitFieldReport(_prev: FormState, formData: FormData): P
       bookingId: trip.booking.id,
       resourceId: trip.resource.id,
       category: d.category,
+      categoryOther: d.category === "lainnya" ? d.categoryOther : null,
       urgent: values.urgent === "on",
       location: d.location,
       phone: d.phone,
       description: d.description,
     })
     .returning();
-  await mailFieldReport(trip.booking, trip.resource, report);
+  await mailFieldReport(trip.booking, trip.resource, report, await listOperatorEmails());
   done();
   redirect("/kendala?terkirim=1");
 }

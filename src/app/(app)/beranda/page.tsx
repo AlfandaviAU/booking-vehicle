@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight, Car, ClipboardList, KeyRound, MessageSquareWarning, Search, Siren, UserCheck } from "lucide-react";
 import { CandiBentar, Tumpal } from "@/components/bali";
 import { DriverList, VehicleList } from "@/components/readiness";
-import { Card, Input, LinkButton, SectionTitle, Skeleton, Stat, StatusBadge } from "@/components/ui";
+import { DateField } from "@/components/pickers";
+import { Card, Field, LinkButton, SectionTitle, Skeleton, Stat, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { listMyBookings } from "@/lib/data";
 import { fleetToday, listRunningTrips } from "@/lib/fleet";
@@ -42,8 +43,8 @@ async function Home() {
           </div>
           <form action="/kendaraan/ajukan" className="rounded-2xl bg-white p-4 text-slate-900">
             <div className="grid gap-3 min-[440px]:grid-cols-2">
-              <label className="min-w-0 text-sm font-medium">Mulai<Input type="date" name="mulai" min={today} defaultValue={today} required className="mt-1.5" /></label>
-              <label className="min-w-0 text-sm font-medium">Selesai<Input type="date" name="selesai" min={today} defaultValue={today} required className="mt-1.5" /></label>
+              <Field label="Mulai" name="mulai"><DateField name="mulai" min={today} today={today} defaultValue={today} /></Field>
+              <Field label="Selesai" name="selesai"><DateField name="selesai" min={today} today={today} defaultValue={today} /></Field>
             </div>
             <button className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 font-bold text-brand hover:brightness-105">
               <Search className="size-4" /> Cek dan ajukan

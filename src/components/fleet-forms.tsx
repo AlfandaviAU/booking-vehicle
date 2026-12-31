@@ -16,6 +16,7 @@ const check = "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3.5
 export function FieldReportForm({ trips, code }: { trips: { code: string; label: string }[]; code?: string }) {
   const [state, action] = useActionState<FormState, FormData>(submitFieldReport, {});
   const v = state.values ?? {};
+  const [category, setCategory] = useState(v.category);
   const e = state.errors ?? {};
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -29,11 +30,16 @@ export function FieldReportForm({ trips, code }: { trips: { code: string; label:
         <div className="grid gap-2 sm:grid-cols-2">
           {FIELD_CATEGORIES.map((c) => (
             <label key={c.value} className={check}>
-              <input type="radio" name="category" value={c.value} defaultChecked={v.category === c.value} className="accent-brand" /> {c.label}
+              <input type="radio" name="category" value={c.value} defaultChecked={v.category === c.value} onChange={() => setCategory(c.value)} className="accent-brand" /> {c.label}
             </label>
           ))}
         </div>
       </Field>
+      {category === "lainnya" && (
+        <Field label="Sebutkan jenis kendala lainnya" name="categoryOther" required error={e.categoryOther}>
+          <Input name="categoryOther" defaultValue={v.categoryOther} maxLength={100} placeholder="Misal: wiper tidak berfungsi" aria-invalid={!!e.categoryOther || undefined} />
+        </Field>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Lokasi saat ini" name="location" required error={e.location}>
           <Input name="location" defaultValue={v.location} placeholder="Jl. Raya Bedugul KM 12, dekat SPBU" />
@@ -171,10 +177,10 @@ export function CloseMaintenanceForm({ id, kind, today, workshop }: { id: number
       <input type="hidden" name="id" value={id} />
       <Message state={state} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Tanggal selesai" name="completedOn" required error={e.completedOn}><Input name="completedOn" type="date" max={today} defaultValue={v.completedOn ?? today} /></Field>
+        <Field label="Tanggal selesai" name="completedOn" required error={e.completedOn}><DateField name="completedOn" max={today} today={today} defaultValue={v.completedOn ?? today} /></Field>
         <Field label="Biaya (Rp)" name="cost" error={e.cost}><Input name="cost" inputMode="numeric" defaultValue={v.cost} placeholder="450.000" /></Field>
         <Field label="Bengkel" name="workshop"><Input name="workshop" defaultValue={v.workshop ?? workshop ?? ""} /></Field>
-        {next && <Field label={next} name="nextDue" error={e.nextDue}><Input name="nextDue" type="date" min={today} defaultValue={v.nextDue} /></Field>}
+        {next && <Field label={next} name="nextDue" error={e.nextDue}><DateField name="nextDue" min={today} today={today} defaultValue={v.nextDue} clearable /></Field>}
       </div>
       <div className="grid gap-2 sm:flex">
         <SubmitButton name="outcome" value="selesai" variant="success">Selesai</SubmitButton>

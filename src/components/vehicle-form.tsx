@@ -1,12 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { deleteVehicle, saveVehicle } from "@/app/actions/vehicles";
 import type { FormState } from "@/app/actions/booking";
 import type { Resource } from "@/db/schema";
+import type { VehicleHistory } from "@/lib/data";
 import { FUELS, RESOURCE_COLORS, TRANSMISSIONS, VEHICLE_KINDS } from "@/lib/constants";
+import { ConfirmButton } from "./confirm-button";
 import { SubmitButton } from "./forms";
+import { DateField } from "./pickers";
 import { Alert, Button, Card, Field, Input, Select, Textarea } from "./ui";
 import { VehiclePhoto } from "./vehicle-photo";
 
@@ -28,7 +31,7 @@ async function shrink(file: File) {
   throw new Error("too large");
 }
 
-export function VehicleForm({ vehicle }: { vehicle?: Resource }) {
+export function VehicleForm({ vehicle, today }: { vehicle?: Resource; today: string }) {
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [removed, setRemoved] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -118,8 +121,8 @@ export function VehicleForm({ vehicle }: { vehicle?: Resource }) {
         <h2 className="mb-1 text-lg font-bold">Jatuh tempo</h2>
         <p className="mb-4 text-sm text-slate-500">Peringatan servis muncul 14 hari sebelumnya, pajak 30 hari sebelumnya.</p>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Servis berikutnya" name="serviceDue" error={e.serviceDue}><Input name="serviceDue" type="date" defaultValue={v.serviceDue} /></Field>
-          <Field label="Pajak / STNK" name="taxDue" error={e.taxDue}><Input name="taxDue" type="date" defaultValue={v.taxDue} /></Field>
+          <Field label="Servis berikutnya" name="serviceDue" error={e.serviceDue}><DateField name="serviceDue" today={today} defaultValue={v.serviceDue} clearable /></Field>
+          <Field label="Pajak / STNK" name="taxDue" error={e.taxDue}><DateField name="taxDue" today={today} defaultValue={v.taxDue} clearable /></Field>
         </div>
       </Card>
 
@@ -147,16 +150,39 @@ export function VehicleForm({ vehicle }: { vehicle?: Resource }) {
   );
 }
 
-export function DeleteVehicleForm({ id, name }: { id: number; name: string }) {
+/** Deletes a vehicle and all its history, after a confirmation that says how much goes with it. */
+export function DeleteVehicleButton({ id, name, plate, history: h }: { id: number; name: string; plate: string | null; history?: VehicleHistory }) {
   const [state, action] = useActionState<FormState, FormData>(deleteVehicle, {});
   return (
-    <details className="mt-6 rounded-3xl bg-white px-5 py-2 ring-1 ring-slate-200 sm:px-6">
-      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-rose-700">Hapus kendaraan ini</summary>
-      <form action={action} className="mt-2 mb-4 space-y-4">
-        <input type="hidden" name="id" value={id} />
-        {state.message ? <Alert tone="warning">{state.message}</Alert> : <p className="max-w-prose text-sm text-slate-600">Untuk kendaraan yang salah dimasukkan. Data dan fotonya dihapus permanen. Kendaraan yang sudah punya riwayat tidak akan terhapus.</p>}
-        <SubmitButton variant="danger">Hapus {name}</SubmitButton>
-      </form>
-    </details>
+    <form action={action} className={state.message ? "w-full space-y-3 px-4 pb-4 sm:px-6" : "ml-auto pr-4 pb-3 sm:pr-6 sm:pb-0"}>
+      <input type="hidden" name="id" value={id} />
+      {state.message && <Alert tone="warning">{state.message}</Alert>}
+      <ConfirmButton
+        variant="ghost"
+        className="text-rose-700"
+        danger
+        title={`Hapus ${name}${plate ? ` (${plate})` : ""}?`}
+        body={
+          <>
+            {h ? (
+              <div>
+                <p>Yang ikut terhapus permanen:</p>
+                <ul className="mt-1 list-disc pl-5 text-slate-900">
+                  <li>{h.trips} peminjaman, beserta laporan pengembalian dan kendalanya</li>
+                  <li>{h.maintenance} catatan perawatan</li>
+                </ul>
+              </div>
+            ) : (
+              <p>Kendaraan ini belum punya riwayat.</p>
+            )}
+            {!!h?.upcoming && <Alert tone="warning"><b>{h.upcoming} peminjaman</b> masih menunggu, berjalan, atau akan datang. Pegawainya tidak diberi tahu otomatis.</Alert>}
+            <p>Tindakan ini tidak bisa dibatalkan.</p>
+          </>
+        }
+        confirmLabel="Hapus permanen"
+      >
+        <Trash2 className="size-4" /> Hapus
+      </ConfirmButton>
+    </form>
   );
 }

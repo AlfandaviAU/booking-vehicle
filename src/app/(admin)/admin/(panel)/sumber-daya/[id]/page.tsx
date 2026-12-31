@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { DeleteVehicleForm, VehicleForm } from "@/components/vehicle-form";
+import { DeleteVehicleButton, VehicleForm } from "@/components/vehicle-form";
 import { Skeleton } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { getResource } from "@/lib/data";
+import { getResource, vehicleHistory } from "@/lib/data";
+import { todayWib } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Data Kendaraan", robots: { index: false } };
 
@@ -28,8 +29,13 @@ async function Content({ params }: { params: PageProps<"/admin/sumber-daya/[id]"
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{vehicle ? vehicle.name : "Tambah kendaraan"}</h1>
-      <VehicleForm vehicle={vehicle} />
-      {vehicle && <DeleteVehicleForm id={vehicle.id} name={vehicle.name} />}
+      <VehicleForm vehicle={vehicle} today={todayWib()} />
+      {vehicle && (
+        <div className="mt-6 flex flex-wrap items-center rounded-3xl bg-white py-3 pl-5 ring-1 ring-slate-200 sm:pl-6">
+          <p className="min-w-0 flex-1 basis-64 text-sm text-slate-600">Menghapus kendaraan juga menghapus seluruh riwayatnya. Untuk sekadar menghentikan peminjaman, hilangkan centang Aktif.</p>
+          <DeleteVehicleButton id={vehicle.id} name={vehicle.name} plate={vehicle.detail} history={(await vehicleHistory()).get(vehicle.id)} />
+        </div>
+      )}
     </>
   );
 }

@@ -24,7 +24,7 @@ Also: internal complaints (`/pengaduan`), recap with Excel export (`/admin/rekap
 - **Accounts:** register at `/daftar`, sign in at `/login`. Passwords are stored only as a salted **scrypt** hash, never in plain text. Login and registration are rate-limited per IP and per account, and the login error is the same whether the email exists or not.
 - **Session:** an encrypted (AES-256-GCM) `HttpOnly` cookie holding only the email and name, valid for 12 hours.
 - **Hidden admin:** the admin area isn't linked anywhere and returns a normal 404 to everyone without a valid admin session. This is checked in the proxy before anything renders. The admin email and password are only encrypted Vercel environment variables (`ADMIN_EMAIL`, `ADMIN_PASSWORD`), never stored in the database. Admin login is limited to 5 attempts per 15 minutes, and changing the password signs out all admin sessions.
-- **Access control:** apart from the public landing page (`/`) and the login/registration pages, every page and action requires sign-in, and users can only see their own requests. `ALLOWED_DOMAINS` / `ALLOWED_EMAILS` can restrict who is allowed to register.
+- **Access control:** apart from the public landing page (`/`) and the login/registration pages, every page and action requires sign-in, and users can only see their own requests. Only `@kemenkeu.go.id` emails, the admin email and a few exceptions can register and sign in; the rule is in the code (`isAllowedEmail` in `src/lib/auth.ts`). The admin can deactivate or delete accounts at `/admin/pengguna`, and choose operators, who get an email for every field report.
 - **No double-booking:** approvals take a database lock per vehicle and per driver. Submissions are rate-limited per account.
 - **Headers:** anti-clickjacking, HSTS, `nosniff`, strict referrer, and `noindex`.
 
@@ -35,7 +35,6 @@ Also: internal complaints (`/pengaduan`), recap with Excel export (`/admin/rekap
 | `DATABASE_URL` | Set automatically by the Neon integration |
 | `SESSION_SECRET` | Random string, at least 32 characters (`openssl rand -hex 32`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin login for `/admin/login` (password at least 8 characters) |
-| `ALLOWED_DOMAINS`, `ALLOWED_EMAILS` | Optional registration restriction |
 | `APP_URL` | Public address, used in email links |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM_NAME` | Optional email and calendar invitations |
 | `ADMIN_NOTIFY_EMAILS` | Comma-separated admin inboxes (requests, field problems, returns, complaints) |

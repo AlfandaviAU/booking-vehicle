@@ -4,7 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { db, resourcePhotos, resources } from "@/db";
+import { bookings, db, fieldReports, maintenances, resourcePhotos, resources } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { FUELS, RESOURCE_COLORS, TRANSMISSIONS, VEHICLE_KINDS } from "@/lib/constants";
 import { MAX_PHOTO_BYTES, sniffImage } from "@/lib/vehicle-photo";
@@ -82,17 +82,26 @@ export async function saveVehicle(_prev: FormState, formData: FormData): Promise
   redirect(`/admin/sumber-daya?tersimpan=${savedId}`);
 }
 
-/** Only for a vehicle entered by mistake: one with any history is kept and can be made inactive instead. */
+/**
+ * Deletes a vehicle with its whole history: bookings (and their returns, reports and events), field reports,
+ * maintenance and photo. Bookings that were moved to another vehicle belong to that one and stay.
+ */
 export async function deleteVehicle(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
-  const id = Number(formData.get("id")) || 0;
-  try {
-    await db.delete(resources).where(and(eq(resources.id, id), eq(resources.type, "kendaraan")));
-  } catch (e) {
-    const code = ((e as { cause?: { code?: string } }).cause ?? (e as { code?: string })).code;
-    if (code === "23503") return { message: "Kendaraan ini punya riwayat peminjaman atau perawatan, jadi tidak bisa dihapus. Hilangkan centang Aktif agar tidak bisa dipinjam lagi." };
-    throw e;
-  }
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id < 1) return { message: "Kendaraan tidak valid." };
+  const deleted = await db.transaction(async (tx) => {
+    // Row lock: a booking made at the same moment waits, then fails because the vehicle is gone.
+    const [vehicle] = await tx.select({ id: resources.id }).from(resources).where(and(eq(resources.id, id), eq(resources.type, "kendaraan"))).for("update");
+    if (!vehicle) return false;
+    await tx.delete(maintenances).where(eq(maintenances.resourceId, id));
+    await tx.delete(fieldReports).where(eq(fieldReports.resourceId, id));
+    await tx.delete(bookings).where(eq(bookings.resourceId, id));
+    await tx.update(bookings).set({ requestedResourceId: sql`${bookings.resourceId}` }).where(eq(bookings.requestedResourceId, id));
+    await tx.delete(resources).where(eq(resources.id, id));
+    return true;
+  });
+  if (!deleted) return { message: "Kendaraan tidak ditemukan." };
   revalidatePath("/", "layout");
   redirect("/admin/sumber-daya?terhapus=1");
 }

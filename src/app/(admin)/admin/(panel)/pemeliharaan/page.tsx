@@ -4,7 +4,7 @@ import { CheckCircle2, Star, Wrench } from "lucide-react";
 import { CloseMaintenanceForm, MaintenanceForm, type MaintenancePrefill } from "@/components/fleet-forms";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { FIELD_CATEGORY_LABEL, ISSUE_LABEL, MAINTENANCE_KINDS, type MaintenanceKind } from "@/lib/constants";
+import { fieldCategoryText, ISSUE_LABEL, MAINTENANCE_KINDS, type MaintenanceKind } from "@/lib/constants";
 import { fleetToday, listMaintenances, maintenanceQueue, vehicleEvaluation } from "@/lib/fleet";
 import { dayRange, formatDateRange, formatShortDate, startOfWibDay, todayWib } from "@/lib/time";
 
@@ -35,7 +35,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/pemel
     ...queue.reports.map(({ report: r, resource, booking }) => ({
       key: `kendala=${r.id}`,
       resource,
-      title: FIELD_CATEGORY_LABEL[r.category],
+      title: fieldCategoryText(r),
       note: r.description,
       from: `Kendala lapangan, ${booking.employeeName}, ${formatShortDate(r.createdAt)}`,
       prefill: { reportId: r.id },

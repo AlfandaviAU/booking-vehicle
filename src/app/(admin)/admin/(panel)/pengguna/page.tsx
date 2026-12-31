@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Search } from "lucide-react";
-import { ResetPasswordButton } from "@/components/account-forms";
-import { Alert, Button, Card, Input, PageHeader, Skeleton } from "@/components/ui";
+import { ManageUserButtons, ResetPasswordButton } from "@/components/account-forms";
+import { Alert, Badge, Button, Card, Input, PageHeader, Skeleton } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { RESET_PASSWORD } from "@/lib/constants";
 import { listUsers } from "@/lib/data";
@@ -14,7 +14,7 @@ export default function Page({ searchParams }: PageProps<"/admin/pengguna">) {
     <>
       <PageHeader
         title="Pengguna"
-        description="Daftar akun pegawai. Jika pegawai lupa password, reset passwordnya lalu minta pegawai segera menggantinya lewat menu Ganti Password."
+        description="Daftar akun pegawai. Jika pegawai lupa password, reset passwordnya lalu minta pegawai segera menggantinya lewat menu Ganti Password. Nonaktifkan akun untuk memblokir akses tanpa menghapusnya. Operator menerima email setiap ada laporan Kendala Lapangan."
       />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Content searchParams={searchParams} />
@@ -44,11 +44,18 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/pengg
         <ul className="divide-y divide-slate-100">
           {rows.map((u) => (
             <li key={u.id} className="flex flex-wrap items-start gap-3 py-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-56">
                 <p className="truncate font-medium">{u.name}</p>
                 <p className="truncate text-sm text-slate-500">{u.email}</p>
+                {(u.deactivatedAt || u.isOperator) && (
+                  <div className="mt-1 flex gap-2">
+                    {u.isOperator && <Badge tone="info">Operator</Badge>}
+                    {u.deactivatedAt && <Badge>Nonaktif</Badge>}
+                  </div>
+                )}
               </div>
-              <ResetPasswordButton id={u.id} email={u.email} />
+              {!u.deactivatedAt && <ResetPasswordButton id={u.id} email={u.email} />}
+              <ManageUserButtons id={u.id} email={u.email} active={!u.deactivatedAt} operator={u.isOperator} />
             </li>
           ))}
         </ul>

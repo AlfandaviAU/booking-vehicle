@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Circle, Eye, EyeOff, MailCheck } from "lucide-react";
 import { completeRegistration, login, startRegistration } from "@/app/actions/session";
 import type { FormState } from "@/app/actions/booking";
+import { ALLOWED_DOMAIN } from "@/lib/constants";
 import { SubmitButton } from "./forms";
 import { Alert, Field, Input, cn } from "./ui";
 
@@ -51,13 +52,13 @@ export function LoginForm({ next }: { next: string }) {
   );
 }
 
-/** Registration step 1: email only. With one allowed domain, the input shows a fixed "@domain" suffix. */
-export function StartRegistrationForm({ domain, domainText }: { domain: string | null; domainText: string | null }) {
+/** Registration step 1: email only. The input shows a fixed "@domain" suffix. */
+export function StartRegistrationForm() {
   const [state, action] = useActionState<FormState, FormData>(startRegistration, {});
   const e = state.errors ?? {};
-  const [typed, setTyped] = useState(state.values?.email?.replace(`@${domain}`, "") ?? "");
+  const [typed, setTyped] = useState(state.values?.email?.replace(`@${ALLOWED_DOMAIN}`, "") ?? "");
   // Someone pasting a full address: drop the fixed suffix so the field doesn't read "x@y.com@domain".
-  const showSuffix = !!domain && !typed.includes("@");
+  const showSuffix = !typed.includes("@");
   if (state.ok)
     return (
       <div className="space-y-4 text-center">
@@ -78,43 +79,37 @@ export function StartRegistrationForm({ domain, domainText }: { domain: string |
   return (
     <form action={action} className="space-y-4" noValidate>
       <Steps current={1} />
-      {domainText && (
-        <Alert tone="info">
-          Pendaftaran hanya untuk pegawai dengan email <b>{domainText}</b>.
-        </Alert>
-      )}
+      <Alert tone="info">
+        Pendaftaran hanya untuk pegawai dengan email <b>@{ALLOWED_DOMAIN}</b>.
+      </Alert>
       {state.message && <Alert tone="error">{state.message}</Alert>}
       <Field label="Email" name="email" required error={e.email} hint="Kami akan mengirim link verifikasi ke email ini.">
-        {domain ? (
-          <div
-            className={cn(
-              "flex rounded-lg bg-white shadow-sm ring-1 focus-within:ring-2",
-              e.email ? "ring-rose-500 focus-within:ring-rose-500" : "ring-slate-300 focus-within:ring-brand-700",
-            )}
-          >
-            <input
-              id="email"
-              name="email"
-              type="text"
-              inputMode="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="nama.pegawai"
-              value={typed}
-              onChange={(ev) => setTyped(ev.target.value)}
-              required
-              autoFocus
-              aria-invalid={!!e.email || undefined}
-              className="min-w-0 flex-1 rounded-lg border-0 bg-transparent px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 sm:text-sm"
-            />
-            {showSuffix && (
-              <span className="flex shrink-0 items-center rounded-r-lg border-l border-slate-200 bg-slate-50 px-3 text-sm text-slate-600">@{domain}</span>
-            )}
-          </div>
-        ) : (
-          <Input name="email" type="email" autoComplete="email" defaultValue={state.values?.email} required autoFocus aria-invalid={!!e.email || undefined} />
-        )}
+        <div
+          className={cn(
+            "flex rounded-lg bg-white shadow-sm ring-1 focus-within:ring-2",
+            e.email ? "ring-rose-500 focus-within:ring-rose-500" : "ring-slate-300 focus-within:ring-brand-700",
+          )}
+        >
+          <input
+            id="email"
+            name="email"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="nama.pegawai"
+            value={typed}
+            onChange={(ev) => setTyped(ev.target.value)}
+            required
+            autoFocus
+            aria-invalid={!!e.email || undefined}
+            className="min-w-0 flex-1 rounded-lg border-0 bg-transparent px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 sm:text-sm"
+          />
+          {showSuffix && (
+            <span className="flex shrink-0 items-center rounded-r-lg border-l border-slate-200 bg-slate-50 px-3 text-sm text-slate-600">@{ALLOWED_DOMAIN}</span>
+          )}
+        </div>
       </Field>
       <SubmitButton className="min-h-11 w-full">Kirim Link Verifikasi</SubmitButton>
       <p className="text-center text-sm text-slate-600">

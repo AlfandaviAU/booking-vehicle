@@ -4,7 +4,7 @@ import { MapPin, Siren } from "lucide-react";
 import { FieldReportForm } from "@/components/fleet-forms";
 import { Alert, Badge, Card, EmptyState, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { FIELD_CATEGORY_LABEL, FIELD_STATUS_LABEL, FIELD_STATUS_TONE } from "@/lib/constants";
+import { fieldCategoryText, FIELD_STATUS_LABEL, FIELD_STATUS_TONE } from "@/lib/constants";
 import { listFieldReports, listRunningTrips } from "@/lib/fleet";
 import { formatShortDate, formatTime } from "@/lib/time";
 
@@ -50,7 +50,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/kendala">["
                 <Card>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-semibold">{FIELD_CATEGORY_LABEL[r.category]}</p>
+                      <p className="font-semibold">{fieldCategoryText(r)}</p>
                       <p className="text-sm text-slate-500">{resource.name}, {booking.code}, {formatShortDate(r.createdAt)} {formatTime(r.createdAt)} WIB</p>
                     </div>
                     <Badge tone={FIELD_STATUS_TONE[r.status]}>{FIELD_STATUS_LABEL[r.status]}</Badge>

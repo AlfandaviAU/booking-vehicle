@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -66,6 +66,44 @@ export async function resetUserPassword(_prev: FormState, formData: FormData): P
   };
 }
 
+/**
+ * Admin: deactivate, reactivate or delete an account, or make it an operator. Requests, returns and complaints are stored by email,
+ * not by account, so they stay in the records either way.
+ */
+export async function manageUser(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id < 1) return { message: "Akun tidak valid." };
+
+  const byId = eq(users.id, id);
+  const intent = formData.get("intent");
+  let row: { email: string } | undefined;
+  let done: string;
+  if (intent === "nonaktifkan") {
+    // New session version: sessions from before stay signed out even after reactivation.
+    [row] = await db
+      .update(users)
+      .set({ deactivatedAt: new Date(), sessionVersion: sql`${users.sessionVersion} + 1` })
+      .where(byId)
+      .returning({ email: users.email });
+    done = "dinonaktifkan";
+  } else if (intent === "aktifkan") {
+    [row] = await db.update(users).set({ deactivatedAt: null }).where(byId).returning({ email: users.email });
+    done = "diaktifkan kembali";
+  } else if (intent === "operator" || intent === "bukan-operator") {
+    const isOperator = intent === "operator";
+    [row] = await db.update(users).set({ isOperator }).where(byId).returning({ email: users.email });
+    done = isOperator ? "dijadikan operator" : "tidak lagi menjadi operator";
+  } else if (intent === "hapus") {
+    [row] = await db.delete(users).where(byId).returning({ email: users.email });
+    done = "dihapus";
+  } else return { message: "Tindakan tidak valid." };
+  if (!row) return { message: "Akun tidak ditemukan." };
+
+  revalidatePath("/admin/pengguna");
+  return { ok: true, message: `Akun ${row.email} ${done}.` };
+}
+
 const SENT_MESSAGE =
   "Jika email tersebut terdaftar, link reset password telah dikirim. Cek kotak masuk (dan folder Spam). Link berlaku 30 menit.";
 
@@ -85,7 +123,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!byEmail.ok) return { ok: true, message: SENT_MESSAGE };
 
   const [user] = await db.select().from(users).where(eq(users.email, email.data));
-  if (user && isAllowedEmail(user.email)) {
+  if (user && !user.deactivatedAt && isAllowedEmail(user.email)) {
     try {
       await mailPasswordReset(user.email, user.name, resetUrl(createResetToken(user.id, user.passwordHash)), RESET_VALID_MIN);
     } catch (err) {
@@ -105,13 +143,13 @@ export async function confirmPasswordReset(_prev: FormState, formData: FormData)
   if (!t) return invalid;
 
   const [user] = await db.select().from(users).where(eq(users.id, t.uid));
-  if (!user || !tokenMatches(t, user.passwordHash) || !isAllowedEmail(user.email)) return invalid;
+  if (!user || user.deactivatedAt || !tokenMatches(t, user.passwordHash) || !isAllowedEmail(user.email)) return invalid;
 
   // Only update if the hash is still the one the token was made for (two clicks can't both win).
   const [done] = await db
     .update(users)
     .set({ passwordHash: await hashPassword(RESET_PASSWORD), sessionVersion: sql`${users.sessionVersion} + 1`, mustChangePassword: true })
-    .where(and(eq(users.id, user.id), eq(users.passwordHash, user.passwordHash)))
+    .where(and(eq(users.id, user.id), eq(users.passwordHash, user.passwordHash), isNull(users.deactivatedAt)))
     .returning({ id: users.id, sv: users.sessionVersion });
   if (!done) return invalid;
 

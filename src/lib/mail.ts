@@ -2,7 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import type { Booking, Complaint, Driver, FieldReport, Resource, VehicleReturn } from "@/db/schema";
 import { bookingInvite } from "./invite";
-import { CLEANLINESS_LABEL, COMPLAINT_STATUS_LABEL, COMPLAINT_THEME_LABEL, FIELD_CATEGORY_LABEL, FIELD_STATUS_LABEL, ISSUE_LABEL, NATURE_LABEL, OFFICE_NAME, STATUS_LABEL, TYPE_LABEL } from "./constants";
+import { CLEANLINESS_LABEL, COMPLAINT_STATUS_LABEL, COMPLAINT_THEME_LABEL, fieldCategoryText, FIELD_STATUS_LABEL, ISSUE_LABEL, NATURE_LABEL, OFFICE_NAME, STATUS_LABEL, TYPE_LABEL } from "./constants";
 import { formatDate, formatRange, startOfWibDay } from "./time";
 
 let transporter: Transporter | null = null;
@@ -332,28 +332,27 @@ export async function mailAlreadyRegistered(to: string) {
   );
 }
 
-/** Field problem reported during a trip: goes to Subbagian Umum right away. */
-export async function mailFieldReport(b: Booking, resource: Resource, r: FieldReport) {
-  const to = adminRecipients();
-  if (!to.length) return;
-  await send(
-    to,
-    `${r.urgent ? "[DARURAT] " : ""}Kendala lapangan: ${resource.name}, ${FIELD_CATEGORY_LABEL[r.category] ?? r.category}`,
-    layout(
-      r.urgent ? "Kendala darurat di lapangan" : "Kendala di lapangan",
-      kv([
-        ["Pelapor", `${b.employeeName} (${b.unit})`],
-        ["Telepon", r.phone],
-        ["Lokasi", r.location],
-        ["Kendaraan", `${resource.name}${resource.detail ? ` (${resource.detail})` : ""}`],
-        ["Kendala", FIELD_CATEGORY_LABEL[r.category] ?? r.category],
-        ["Keterangan", r.description],
-        ["Kode peminjaman", b.code],
-      ]),
-      `${appBase()}/admin/kendala`,
-      "Tangani kendala",
-    ),
-  );
+/** Field problem reported during a trip: goes to Subbagian Umum and the operators right away. */
+export async function mailFieldReport(b: Booking, resource: Resource, r: FieldReport, operators: string[]) {
+  const admins = adminRecipients();
+  const adminSet = new Set(admins.map((a) => a.toLowerCase()));
+  const others = operators.filter((o) => !adminSet.has(o.toLowerCase()));
+  const subject = `${r.urgent ? "[DARURAT] " : ""}Kendala lapangan: ${resource.name}, ${fieldCategoryText(r)}`;
+  const title = r.urgent ? "Kendala darurat di lapangan" : "Kendala di lapangan";
+  const details = kv([
+    ["Pelapor", `${b.employeeName} (${b.unit})`],
+    ["Telepon", r.phone],
+    ["Lokasi", r.location],
+    ["Kendaraan", `${resource.name}${resource.detail ? ` (${resource.detail})` : ""}`],
+    ["Kendala", fieldCategoryText(r)],
+    ["Keterangan", r.description],
+    ["Kode peminjaman", b.code],
+  ]);
+  await Promise.all([
+    admins.length && send(admins, subject, layout(title, details, `${appBase()}/admin/kendala`, "Tangani kendala")),
+    // Operators have no admin access, so their email has every detail and no link to the admin page.
+    others.length && send(others, subject, layout(title, `${details}<p>Anda menerima email ini sebagai operator. Hubungi pelapor lewat nomor telepon di atas.</p>`)),
+  ]);
 }
 
 /** Tells the employee that Subbagian Umum responded to their field report. */
@@ -365,7 +364,7 @@ export async function mailFieldReportUpdated(b: Booking, resource: Resource, r: 
       `Kendala lapangan: ${FIELD_STATUS_LABEL[r.status] ?? r.status}`,
       `<p>Yth. ${esc(b.employeeName)},</p>${kv([
         ["Kendaraan", resource.name],
-        ["Kendala", FIELD_CATEGORY_LABEL[r.category] ?? r.category],
+        ["Kendala", fieldCategoryText(r)],
         ["Tanggapan", r.response ?? "-"],
         ["Ditangani oleh", "Subbagian Umum"],
       ])}`,

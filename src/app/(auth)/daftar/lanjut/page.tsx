@@ -6,7 +6,7 @@ import { db, users } from "@/db";
 import { CompleteRegistrationForm } from "@/components/auth-forms";
 import { AuthShell } from "@/components/auth-shell";
 import { Alert, Skeleton } from "@/components/ui";
-import { isAllowedRegistration } from "@/lib/auth";
+import { isAllowedEmail } from "@/lib/auth";
 import { readRegisterToken } from "@/lib/register-token";
 
 // Keep the token out of Referer headers sent to other sites.
@@ -25,7 +25,7 @@ export default function Page({ searchParams }: PageProps<"/daftar/lanjut">) {
 async function Body({ searchParams }: { searchParams: PageProps<"/daftar/lanjut">["searchParams"] }) {
   const { token } = await searchParams;
   const t = typeof token === "string" ? readRegisterToken(token) : null;
-  if (!t || !isAllowedRegistration(t.email))
+  if (!t || !isAllowedEmail(t.email))
     return (
       <div className="space-y-4">
         <Alert tone="error">Link pendaftaran tidak valid atau sudah kedaluwarsa (berlaku 30 menit).</Alert>

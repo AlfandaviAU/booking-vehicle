@@ -194,6 +194,10 @@ export const users = pgTable("users", {
   sessionVersion: integer("session_version").notNull().default(0),
   /** Set after a reset to the default password: the user must pick a new one before using the app. */
   mustChangePassword: boolean("must_change_password").notNull().default(false),
+  /** Operators get an email for every field report (Kendala Lapangan). Chosen by the admin. */
+  isOperator: boolean("is_operator").notNull().default(false),
+  /** Set when an admin deactivates the account: it can't sign in or reset its password until reactivated. */
+  deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -238,6 +242,8 @@ export const fieldReports = pgTable(
       .references(() => resources.id),
     /** See FIELD_CATEGORIES */
     category: text("category").notNull(),
+    /** What the employee typed when the category is "lainnya". */
+    categoryOther: text("category_other"),
     urgent: boolean("urgent").notNull().default(false),
     location: text("location").notNull(),
     phone: text("phone").notNull(),
