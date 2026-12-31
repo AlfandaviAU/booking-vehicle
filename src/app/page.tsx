@@ -6,7 +6,7 @@ import kantor from "@/assets/kantor.webp";
 import { CandiBentar, Tumpal } from "@/components/bali";
 import { BookingRoad } from "@/components/booking-road";
 import { InstallApp } from "@/components/install-app";
-import { BrandLogo } from "@/components/logo";
+import { AppMark, BrandLogo } from "@/components/logo";
 import { CareScene, ComplaintScene, DriverScene, HelpScene, InspectionScene, QuickScene, ResponseScene, ScheduleScene } from "@/components/feature-scenes";
 import { ComplaintHorn, VehicleTrip } from "@/components/service-scenes";
 import { cn } from "@/components/ui";
@@ -95,8 +95,13 @@ export default function Landing() {
 
           <div className="grid gap-10 pt-14 pb-16 lg:grid-cols-[1fr_340px] lg:items-center lg:pt-16 lg:pb-10">
             <div>
-              <p className="shine w-fit text-3xl font-bold tracking-[0.05em] text-gold sm:text-4xl">{APP_NAME}</p>
-              <p className="mt-1 text-sm font-semibold tracking-wide text-gold">{APP_MEANING}</p>
+              <div className="flex items-center gap-4">
+                <AppMark light className="h-14 w-16 sm:h-16 sm:w-[4.6rem]" />
+                <div>
+                  <p className="shine w-fit text-3xl font-bold tracking-[0.05em] text-gold max-[379px]:text-2xl sm:text-4xl">{APP_NAME}</p>
+                  <p className="mt-1 text-sm font-semibold tracking-wide text-gold">{APP_MEANING}</p>
+                </div>
+              </div>
               <h1 className="mt-6 text-4xl leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl lg:text-[56px]">
                 Portal Manajemen Kendaraan Operasional
               </h1>
