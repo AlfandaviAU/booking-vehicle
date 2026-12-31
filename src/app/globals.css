@@ -1,9 +1,328 @@
 @import "tailwindcss";
 
+/*
+ * One light theme for the landing page, staff app, admin and login: navy and gold, shared with
+ * MANDARA SATYA (PPNPN portal). Change colors here, not in components:
+ * brand-* = navy, slate-* = navy-tinted neutrals, gold = accent. amber/emerald/rose/sky = statuses only.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --color-brand: #1a2445;
+  --color-brand-50: #f1f4fb;
+  --color-brand-100: #e6eaf5;
+  --color-brand-200: #cbd4ea;
+  --color-brand-300: #a4b2d8;
+  --color-brand-400: #7487ba;
+  --color-brand-500: #4e629c;
+  --color-brand-600: #3a4d85;
+  --color-brand-700: #2e3f74;
+  --color-brand-800: #26356a;
+  --color-brand-900: #1a2445;
+  --color-brand-950: #121931;
+
+  --color-slate-50: #f5f7fa;
+  --color-slate-100: #edf0f6;
+  --color-slate-200: #dde2ec;
+  --color-slate-300: #c5ccdc;
+  --color-slate-400: #7d88a3;
+  --color-slate-500: #5c6783;
+  --color-slate-600: #414c6b;
+  --color-slate-700: #333e5d;
+  --color-slate-800: #252f50;
+  --color-slate-900: #1a2445;
+  --color-slate-950: #121931;
+
+  --color-gold: #e2c574;
+  --color-gold-soft: #f7f0dd;
+
+  /* slightly squarer corners than the Tailwind defaults: calmer, more formal */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 }
 
 :root {
   color-scheme: light;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* room for the phone's home bar under the bottom tabs */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.hero {
+  background: radial-gradient(90% 120% at 10% 0%, #26356a 0%, transparent 60%), var(--color-brand);
+}
+
+/* tumpal: the triangle edging of Balinese songket cloth */
+.tumpal {
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14'%3E%3Cpath d='M0 13.5h24' stroke='%23e2c574'/%3E%3Cpath d='M1 13 12 1l11 12z' fill='%23e2c574'/%3E%3Cpath d='m12 5 4 4.2-4 3.4-4-3.4z' fill='%231a2445'/%3E%3C/svg%3E") repeat-x center bottom;
+}
+
+/* Landing page scenes (booking-road.tsx, service-scenes.tsx). The large car stops at 16%, 50% and 84% of the road. */
+.road {
+  container-type: inline-size;
+}
+.road-car {
+  transform: translateX(calc(84cqw - 50%));
+}
+/* without motion the help scene shows the answer, not the typing dots */
+.feat-typing {
+  opacity: 0;
+}
+/* Beranda: the cars of components/fleet-drive.tsx */
+.fleet-lane {
+  background: repeating-linear-gradient(90deg, var(--color-gold) 0 24px, transparent 24px 48px);
+}
+.fleet-wheel,
+.road-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .road-car {
+    animation: road-drive 12s ease-in-out infinite;
+  }
+  .road-wheel {
+    animation: road-spin 12s ease-in-out infinite;
+  }
+  .road-lit-1 {
+    animation: road-lit-1 12s infinite both;
+  }
+  .road-lit-2 {
+    animation: road-lit-2 12s infinite both;
+  }
+  .road-lit-3 {
+    animation: road-lit-3 12s infinite both;
+  }
+  .horn-body {
+    transform-box: fill-box;
+    transform-origin: 20% 60%;
+    animation: horn-body 5s infinite both;
+  }
+  .horn-wave {
+    animation: horn-wave 5s infinite both;
+  }
+  .horn-wave-2 {
+    animation-delay: 0.15s;
+  }
+  .horn-wave-3 {
+    animation-delay: 0.3s;
+  }
+  .horn-message {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    animation: horn-message 5s infinite both;
+  }
+  .trip-car {
+    animation: trip-car 5s ease-in-out infinite both;
+  }
+  .trip .road-wheel {
+    animation: trip-spin 5s ease-in-out infinite both;
+  }
+  .trip-check {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: trip-check 5s infinite both;
+  }
+  .feat-pop,
+  .feat-hop {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .feat-pop { animation: feat-pop 6s infinite both; }
+  .feat-drop { animation: feat-drop 6s ease-in-out infinite both; }
+  .feat-look { animation: feat-look 6s ease-in-out infinite both; }
+  .feat-spin { animation: feat-spin 3s linear infinite; }
+  .feat-slow { animation-duration: 12s; }
+  .feat-blink { animation: feat-blink 1.5s ease-in-out infinite; }
+  .feat-steer { animation: feat-steer 4s ease-in-out infinite; }
+  .feat-scan { animation: feat-scan 6s ease-in-out infinite both; }
+  .feat-ring { animation: feat-ring 3s infinite; }
+  .feat-wrench { animation: feat-wrench 3s ease-in-out infinite; }
+  .feat-typing { animation: feat-typing 6s infinite both; }
+  .feat-hop { animation: feat-hop 0.9s ease-in-out infinite; }
+  .feat-answer { animation: feat-answer 6s infinite both; }
+  /* answers in Pusat Bantuan slide open where the browser supports it */
+  .faq { interpolate-size: allow-keywords; }
+  .faq::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.25s ease, content-visibility 0.25s allow-discrete;
+  }
+  .faq[open]::details-content { height: auto; }
+  .fleet-car {
+    animation: fleet-drive 14s linear infinite;
+  }
+  /* half a loop away from the Innova */
+  .panther {
+    animation-delay: -7s;
+  }
+  .fleet-body {
+    animation: fleet-bounce 0.7s ease-in-out infinite;
+  }
+  .fleet-wheel {
+    animation: feat-spin 0.9s linear infinite;
+  }
+  .fleet-paused * {
+    animation-play-state: paused;
+  }
+  .animations-paused :is(.road, .horn, .trip, .feat) * {
+    animation-play-state: paused;
+  }
+  /* one gold shine over the app name when the page opens */
+  .shine {
+    background: linear-gradient(100deg, var(--color-gold) 40%, #fffbea 50%, var(--color-gold) 60%) 100% 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: shine 1.8s 0.4s ease-out both;
+  }
+}
+@media (forced-colors: active) {
+  .shine {
+    color: CanvasText;
+  }
+}
+@keyframes road-drive {
+  0% { transform: translateX(-100%); }
+  14%, 24% { transform: translateX(calc(16cqw - 50%)); }
+  40%, 50% { transform: translateX(calc(50cqw - 50%)); }
+  66%, 76% { transform: translateX(calc(84cqw - 50%)); }
+  90%, 100% { transform: translateX(100cqw); }
+}
+@keyframes road-spin {
+  0% { transform: rotate(0); }
+  14%, 24% { transform: rotate(720deg); }
+  40%, 50% { transform: rotate(1800deg); }
+  66%, 76% { transform: rotate(2880deg); }
+  90%, 100% { transform: rotate(3600deg); }
+}
+@keyframes road-lit-1 {
+  0%, 12% { opacity: 0; transform: scale(0.6); }
+  15% { opacity: 1; transform: scale(1.15); }
+  17%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes road-lit-2 {
+  0%, 38% { opacity: 0; transform: scale(0.6); }
+  41% { opacity: 1; transform: scale(1.15); }
+  43%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes road-lit-3 {
+  0%, 64% { opacity: 0; transform: scale(0.6); }
+  67% { opacity: 1; transform: scale(1.15); }
+  69%, 92% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes fleet-drive {
+  from { transform: translateX(-12rem); }
+  to { transform: translateX(100%); }
+}
+@keyframes fleet-bounce {
+  50% { transform: translateY(-1px); }
+}
+@keyframes trip-car {
+  0% { transform: translateX(-105px); }
+  24%, 64% { transform: none; }
+  86%, 100% { transform: translateX(170px); }
+}
+@keyframes trip-spin {
+  0% { transform: rotate(0); }
+  24%, 64% { transform: rotate(720deg); }
+  86%, 100% { transform: rotate(1800deg); }
+}
+@keyframes trip-check {
+  0%, 30% { opacity: 0; transform: scale(0.3); }
+  36% { opacity: 1; transform: scale(1.2); }
+  40%, 62% { opacity: 1; transform: none; }
+  69%, 100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes horn-body {
+  0% { opacity: 0; transform: scale(0.7); }
+  6%, 10% { opacity: 1; transform: none; }
+  13%, 21%, 29%, 37% { transform: rotate(-7deg) scale(1.04); }
+  17%, 25%, 33%, 41% { transform: rotate(3deg); }
+  46%, 86% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: scale(0.85); }
+}
+@keyframes horn-wave {
+  0%, 11% { opacity: 0; }
+  15% { opacity: 1; }
+  21% { opacity: 0.15; }
+  27% { opacity: 1; }
+  33% { opacity: 0.15; }
+  39% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes horn-message {
+  0%, 16% { opacity: 0; transform: translateX(-26px) scale(0.3); }
+  32%, 62% { opacity: 1; transform: none; }
+  84%, 100% { opacity: 0; transform: translate(14px, -10px) scale(0.9); }
+}
+@keyframes feat-pop {
+  0%, 5% { opacity: 0; transform: scale(0.3); }
+  10% { opacity: 1; transform: scale(1.15); }
+  14%, 72% { opacity: 1; transform: none; }
+  78%, 100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes feat-drop {
+  0% { opacity: 0; transform: translateY(-14px); }
+  8%, 14% { opacity: 1; transform: translateY(-8px); }
+  30%, 80% { opacity: 1; transform: translateY(20px); }
+  88%, 100% { opacity: 0; transform: translateY(40px); }
+}
+@keyframes feat-look {
+  0%, 100% { transform: translate(-72px, -10px); }
+  35% { transform: translate(0, -14px); }
+  65% { transform: translate(-30px, 12px); }
+}
+@keyframes feat-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes feat-blink {
+  50% { opacity: 0.2; }
+}
+@keyframes feat-steer {
+  25% { transform: rotate(-28deg); }
+  75% { transform: rotate(28deg); }
+}
+@keyframes feat-scan {
+  0%, 4% { opacity: 0; transform: translateX(0); }
+  8% { opacity: 1; }
+  40% { opacity: 1; transform: translateX(142px); }
+  46%, 100% { opacity: 0; transform: translateX(142px); }
+}
+@keyframes feat-ring {
+  0%, 30%, 100% { transform: none; }
+  5%, 15%, 25% { transform: rotate(-7deg); }
+  10%, 20% { transform: rotate(7deg); }
+}
+@keyframes feat-wrench {
+  50% { transform: rotate(32deg); }
+}
+@keyframes feat-typing {
+  0%, 16% { opacity: 0; }
+  20%, 40% { opacity: 1; }
+  44%, 100% { opacity: 0; }
+}
+@keyframes feat-hop {
+  40% { transform: translateY(-6px); }
+}
+@keyframes feat-answer {
+  0%, 44% { opacity: 0; transform: translateY(6px); }
+  50%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes shine {
+  to { background-position: 0 0; }
 }

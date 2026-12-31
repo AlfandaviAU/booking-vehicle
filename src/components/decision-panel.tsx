@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ArrowRightLeft, Ban, Check, X } from "lucide-react";
-import { decideBooking } from "@/app/actions/admin";
+import { assignDriver, decideBooking } from "@/app/actions/admin";
 import type { FormState } from "@/app/actions/booking";
 import { Alert, Field, Select, Textarea, cn } from "./ui";
 import { SubmitButton } from "./forms";
@@ -10,18 +10,51 @@ import { DateField } from "./pickers";
 
 type Mode = "disetujui" | "dialihkan" | "ditolak" | "dibatalkan";
 
+export type DriverChoice = { requested: number | null; options: { id: number; name: string; free: boolean }[] };
+
+function DriverSelect({ requested, options, later }: DriverChoice & { later: string }) {
+  const pre = options.find((o) => o.id === requested && o.free);
+  return (
+    <Select name="driverId" defaultValue={pre ? String(pre.id) : ""} key={pre?.id ?? "none"} required>
+      <option value="" disabled>Pilih driver</option>
+      {options.map((o) => (
+        <option key={o.id} value={o.id} disabled={!o.free}>
+          {o.name} {o.id === requested ? "(diminta) " : ""}{o.free ? "" : "— tidak tersedia"}
+        </option>
+      ))}
+      <option value="0">{later}</option>
+    </Select>
+  );
+}
+
+/** Change the driver of a trip that is already approved. */
+export function AssignDriverForm({ id, ...choice }: { id: string } & DriverChoice) {
+  const [state, action] = useActionState<FormState, FormData>(assignDriver, {});
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="id" value={id} />
+      {state.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
+      <Field label="Driver bertugas" name="driverId"><DriverSelect {...choice} later="Kosongkan driver" /></Field>
+      <SubmitButton variant="secondary" className="w-full">Simpan driver</SubmitButton>
+    </form>
+  );
+}
+
 export function DecisionPanel({
   id,
   status,
   isBlock,
   resources,
   current,
+  driver,
 }: {
   id: string;
   status: string;
   isBlock: boolean;
   resources: { id: number; name: string; free: boolean }[];
   current: { resourceId: number; startDate: string; endDate: string; today: string };
+  /** Set when the employee needs a driver. */
+  driver?: DriverChoice;
 }) {
   const [state, action] = useActionState<FormState, FormData>(decideBooking, {});
   const options: { mode: Mode; label: string; icon: typeof Check; show: boolean; style: string }[] = [
@@ -48,7 +81,7 @@ export function DecisionPanel({
     <form action={action} className="space-y-4">
       <input type="hidden" name="id" value={id} />
       {state.message && <Alert tone={success ? "success" : "error"}>{state.message}</Alert>}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
         {visible.map((o) => (
           <label
             key={o.mode}
@@ -80,6 +113,12 @@ export function DecisionPanel({
           </div>
           <p className="text-xs text-sky-800">Status “tersedia” dihitung untuk tanggal yang diajukan semula.</p>
         </div>
+      )}
+
+      {driver && (mode === "disetujui" || mode === "dialihkan") && (
+        <Field label="Driver" name="driverId" required hint={driver.options.length ? undefined : "Belum ada driver. Tambahkan di menu Driver."}>
+          <DriverSelect {...driver} later="Tentukan nanti" />
+        </Field>
       )}
 
       <Field

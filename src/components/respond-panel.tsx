@@ -20,7 +20,7 @@ export function RespondPanel({ id, status, response }: { id: string; status: str
           {COMPLAINT_STATUSES.map((s) => (
             <label
               key={s}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-medium ring-1 ring-slate-300 has-checked:bg-blue-50 has-checked:ring-2 has-checked:ring-blue-700 sm:text-sm"
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-medium ring-1 ring-slate-300 has-checked:bg-brand-50 has-checked:ring-2 has-checked:ring-brand-700 sm:text-sm"
             >
               <input type="radio" name="status" value={s} checked={picked === s} onChange={() => setPicked(s)} className="sr-only" />
               {COMPLAINT_STATUS_LABEL[s]}

@@ -1,7 +1,8 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
-import type { Booking, Complaint, Resource, VehicleReturn } from "@/db/schema";
-import { CLEANLINESS_LABEL, COMPLAINT_STATUS_LABEL, COMPLAINT_THEME_LABEL, ISSUE_LABEL, NATURE_LABEL, OFFICE_NAME, STATUS_LABEL, TYPE_LABEL } from "./constants";
+import type { Booking, Complaint, Driver, FieldReport, Resource, VehicleReturn } from "@/db/schema";
+import { bookingInvite } from "./invite";
+import { CLEANLINESS_LABEL, COMPLAINT_STATUS_LABEL, COMPLAINT_THEME_LABEL, fieldCategoryText, FIELD_STATUS_LABEL, ISSUE_LABEL, NATURE_LABEL, OFFICE_NAME, STATUS_LABEL, TYPE_LABEL } from "./constants";
 import { formatDate, formatRange, startOfWibDay } from "./time";
 
 let transporter: Transporter | null = null;
@@ -31,20 +32,22 @@ function sender() {
   };
 }
 
+type Invite = { method: "REQUEST" | "CANCEL"; content: string };
+
 /** Throws on SMTP failure. */
-async function deliver(to: string | string[], subject: string, html: string) {
+async function deliver(to: string | string[], subject: string, html: string, invite?: Invite) {
   const t = getTransporter();
   if (!t || !mailConfigured()) {
     console.info(`[mail:nonaktif] SMTP belum diatur. to=${[to].flat().join(",")} subject="${subject}"`);
     return false;
   }
-  await t.sendMail({ from: sender(), to, subject, html });
+  await t.sendMail({ from: sender(), to, subject, html, icalEvent: invite && { ...invite, filename: "undangan.ics" } });
   return true;
 }
 
-async function send(to: string | string[], subject: string, html: string) {
+async function send(to: string | string[], subject: string, html: string, invite?: Invite) {
   try {
-    await deliver(to, subject, html);
+    await deliver(to, subject, html, invite);
   } catch (err) {
     // Never fail the user's action because email is down.
     console.error("[mail] gagal mengirim email:", err);
@@ -82,7 +85,7 @@ export function statusUrl(b: Pick<Booking, "code">) {
 const esc = (s: string | null | undefined) =>
   (s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function detailTable(b: Booking, resource: Resource) {
+function detailTable(b: Booking, resource: Resource, driver?: Driver | null) {
   const rows: [string, string][] = [
     ["Kode", b.code],
     ["Jenis", TYPE_LABEL[b.type]],
@@ -93,6 +96,7 @@ function detailTable(b: Booking, resource: Resource) {
     [b.type === "kendaraan" ? "Nomor Dasar Penugasan" : "Nama Kegiatan", b.activity],
   ];
   if (b.destination) rows.push(["Tujuan", b.destination]);
+  if (driver) rows.push(["Driver", `${driver.name}${driver.phone ? ` (${driver.phone})` : ""}`]);
   if (b.nature)
     rows.push([
       "Sifat Kegiatan",
@@ -108,8 +112,8 @@ function detailTable(b: Booking, resource: Resource) {
 
 function layout(title: string, body: string, link?: string, linkLabel = "Lihat status pengajuan") {
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0f172a">
-<h2 style="color:#1e3a8a">${esc(title)}</h2>${body}
-${link ? `<p><a href="${esc(link)}" style="display:inline-block;background:#1e40af;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${esc(linkLabel)}</a></p>` : ""}
+<h2 style="color:#1a2445">${esc(title)}</h2>${body}
+${link ? `<p><a href="${esc(link)}" style="display:inline-block;background:#1a2445;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${esc(linkLabel)}</a></p>` : ""}
 <p style="color:#64748b;font-size:12px">Email otomatis dari Layanan Internal Subbagian Umum ${OFFICE_NAME}. Mohon tidak membalas email ini.</p></div>`;
 }
 
@@ -142,7 +146,22 @@ export async function mailSubmitted(b: Booking, resource: Resource) {
   }
 }
 
-export async function mailStatusChanged(b: Booking, resource: Resource, previous?: Resource) {
+/**
+ * Tells the requester about a decision. Approvals carry a calendar invitation (Outlook / Teams), later
+ * changes update it, and cancelling an approved trip withdraws it.
+ */
+export async function mailStatusChanged(
+  b: Booking,
+  resource: Resource,
+  opts: { previous?: Resource; driver?: Driver | null; wasApproved?: boolean; driverChanged?: boolean } = {},
+) {
+  const { previous, driver, wasApproved, driverChanged } = opts;
+  const approved = b.status === "disetujui" || b.status === "dialihkan";
+  const method = approved ? "REQUEST" : wasApproved ? "CANCEL" : null;
+  const invite: Invite | undefined =
+    method && mailConfigured()
+      ? { method, content: bookingInvite(b, resource, driver ?? null, { method, organizer: sender(), url: statusUrl(b) }) }
+      : undefined;
   const intro: Record<string, string> = {
     disetujui: "Pengajuan Anda telah <b>disetujui</b>.",
     dialihkan: `Pengajuan Anda <b>dialihkan</b>${previous ? ` dari <b>${esc(previous.name)}</b>` : ""} ke <b>${esc(resource.name)}</b> dan telah disetujui.`,
@@ -151,14 +170,15 @@ export async function mailStatusChanged(b: Booking, resource: Resource, previous
   };
   await send(
     b.email,
-    `[${b.code}] ${STATUS_LABEL[b.status]}: ${TYPE_LABEL[b.type]}`,
+    `[${b.code}] ${driverChanged ? "Driver diperbarui" : STATUS_LABEL[b.status]}: ${TYPE_LABEL[b.type]}`,
     layout(
-      `Status pengajuan: ${STATUS_LABEL[b.status]}`,
-      `<p>Yth. ${esc(b.employeeName)},</p><p>${intro[b.status] ?? ""}</p>${
+      driverChanged ? "Driver perjalanan Anda diperbarui" : `Status pengajuan: ${STATUS_LABEL[b.status]}`,
+      `<p>Yth. ${esc(b.employeeName)},</p><p>${driverChanged ? "Subbagian Umum memperbarui driver untuk perjalanan Anda." : (intro[b.status] ?? "")}</p>${
         b.adminNote ? `<p><b>Catatan Subbagian Umum:</b> ${esc(b.adminNote)}</p>` : ""
-      }${detailTable(b, resource)}`,
+      }${detailTable(b, resource, driver)}${approved ? "<p>Terima undangan kalender di email ini agar perjalanan tercatat di kalender Outlook dan Microsoft Teams Anda.</p>" : ""}`,
       statusUrl(b),
     ),
+    invite,
   );
 }
 
@@ -188,9 +208,10 @@ const adminRecipients = () =>
     .filter(Boolean);
 
 /** Tells Subbagian Umum that a vehicle came back, highlighting repair needs. */
-export async function mailReturned(b: Booking, resource: Resource, r: VehicleReturn) {
-  const to = adminRecipients();
-  if (!to.length) return;
+export async function mailReturned(b: Booking, resource: Resource, r: VehicleReturn, operators: string[] = []) {
+  const admins = adminRecipients();
+  const adminSet = new Set(admins.map((a) => a.toLowerCase()));
+  const others = operators.filter((o) => !adminSet.has(o.toLowerCase()));
   const issues = r.issues.map((i) => ISSUE_LABEL[i] ?? i).join(", ") || "Tidak ada";
   const rows: [string, string][] = [
     ["Kode", b.code],
@@ -202,17 +223,28 @@ export async function mailReturned(b: Booking, resource: Resource, r: VehicleRet
     ["Kendala selama pemakaian", issues],
   ];
   if (r.issueNotes) rows.push(["Keterangan", r.issueNotes]);
-  const base = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const subject = `[${b.code}] ${r.confirmedAt ? "Kendaraan dikembalikan" : "Perlu persetujuan: pengembalian kendaraan"}${r.needsRepair ? " — perlu perbaikan" : ""}: ${resource.name}`;
+  const title = r.needsRepair ? "Kendaraan dikembalikan, perlu perbaikan" : "Kendaraan dikembalikan";
+  const ask = r.confirmedAt
+    ? ""
+    : `<p><b>Pengembalian ini menunggu persetujuan Anda.</b> Periksa kendaraan dan kuncinya, lalu setujui. ${esc(b.employeeName)} baru dapat meminjam lagi setelah disetujui.</p>`;
+  const action = r.confirmedAt ? "Lihat detail" : "Periksa dan setujui";
+  await Promise.all([
+    admins.length && send(admins, subject, layout(title, ask + kv(rows), `${appBase()}/admin/pengajuan/${b.id}`, action)),
+    // Operators have no admin access and approve on their own page.
+    others.length && send(others, subject, layout(title, ask + kv(rows), `${appBase()}/pengembalian`, action)),
+  ]);
+}
+
+/** Tells the borrower that the return was approved. */
+export async function mailReturnConfirmed(b: Booking, resource: Resource) {
   await send(
-    to,
-    `[${b.code}] Kendaraan dikembalikan${r.needsRepair ? " — perlu perbaikan" : ""}: ${resource.name}`,
+    b.email,
+    `[${b.code}] Pengembalian disetujui: ${resource.name}`,
     layout(
-      r.needsRepair ? "Kendaraan dikembalikan, perlu perbaikan" : "Kendaraan dikembalikan",
-      `<table cellpadding="6" style="border-collapse:collapse;font-size:14px">${rows
-        .map(([k, v]) => `<tr><td style="color:#64748b;vertical-align:top">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`)
-        .join("")}</table>`,
-      `${base}/admin/pengajuan/${b.id}`,
-      "Lihat detail",
+      "Pengembalian kendaraan disetujui",
+      `<p>Yth. ${esc(b.employeeName)},</p><p>Pengembalian <b>${esc(resource.name)}</b> sudah diperiksa dan disetujui. Anda dapat meminjam kendaraan lagi.</p>`,
+      statusUrl(b),
     ),
   );
 }
@@ -308,6 +340,48 @@ export async function mailAlreadyRegistered(to: string) {
       `<p>Ada permintaan pendaftaran dengan email ini, tetapi email ini sudah memiliki akun.</p><p>Silakan masuk. Jika lupa password, gunakan menu “Lupa password?” di halaman masuk. Jika Anda tidak meminta ini, abaikan email ini.</p>`,
       `${appBase()}/login`,
       "Masuk",
+    ),
+  );
+}
+
+/** Field problem reported during a trip: goes to Subbagian Umum and the operators right away. */
+export async function mailFieldReport(b: Booking, resource: Resource, r: FieldReport, operators: string[]) {
+  const admins = adminRecipients();
+  const adminSet = new Set(admins.map((a) => a.toLowerCase()));
+  const others = operators.filter((o) => !adminSet.has(o.toLowerCase()));
+  const subject = `${r.urgent ? "[DARURAT] " : ""}Kendala lapangan: ${resource.name}, ${fieldCategoryText(r)}`;
+  const title = r.urgent ? "Kendala darurat di lapangan" : "Kendala di lapangan";
+  const details = kv([
+    ["Pelapor", `${b.employeeName} (${b.unit})`],
+    ["Telepon", r.phone],
+    ["Lokasi", r.location],
+    ["Kendaraan", `${resource.name}${resource.detail ? ` (${resource.detail})` : ""}`],
+    ["Kendala", fieldCategoryText(r)],
+    ["Keterangan", r.description],
+    ["Kode peminjaman", b.code],
+  ]);
+  await Promise.all([
+    admins.length && send(admins, subject, layout(title, details, `${appBase()}/admin/kendala`, "Tangani kendala")),
+    // Operators have no admin access, so their email has every detail and no link to the admin page.
+    others.length && send(others, subject, layout(title, `${details}<p>Anda menerima email ini sebagai operator. Hubungi pelapor lewat nomor telepon di atas.</p>`)),
+  ]);
+}
+
+/** Tells the employee that Subbagian Umum responded to their field report. */
+export async function mailFieldReportUpdated(b: Booking, resource: Resource, r: FieldReport) {
+  await send(
+    b.email,
+    `[${b.code}] Kendala lapangan: ${FIELD_STATUS_LABEL[r.status] ?? r.status}`,
+    layout(
+      `Kendala lapangan: ${FIELD_STATUS_LABEL[r.status] ?? r.status}`,
+      `<p>Yth. ${esc(b.employeeName)},</p>${kv([
+        ["Kendaraan", resource.name],
+        ["Kendala", fieldCategoryText(r)],
+        ["Tanggapan", r.response ?? "-"],
+        ["Ditangani oleh", "Subbagian Umum"],
+      ])}`,
+      `${appBase()}/kendala`,
+      "Lihat laporan",
     ),
   );
 }

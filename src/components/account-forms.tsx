@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { changePassword, confirmPasswordReset, requestPasswordReset, resetUserPassword } from "@/app/actions/account";
+import { changePassword, confirmPasswordReset, manageUser, requestPasswordReset, resetUserPassword } from "@/app/actions/account";
 import type { FormState } from "@/app/actions/booking";
 import { RESET_PASSWORD } from "@/lib/constants";
 import { PasswordInput } from "./auth-forms";
+import { ConfirmButton } from "./confirm-button";
 import { SubmitButton } from "./forms";
 import { Alert, Field, Input } from "./ui";
 
@@ -33,15 +34,64 @@ export function ChangePasswordForm() {
 export function ResetPasswordButton({ id, email }: { id: number; email: string }) {
   const [state, action] = useActionState<FormState, FormData>(resetUserPassword, {});
   return (
-    <form
-      action={action}
-      onSubmit={(ev) => {
-        if (!confirm(`Reset password ${email} menjadi "${RESET_PASSWORD}"?`)) ev.preventDefault();
-      }}
-      className="flex flex-col items-end gap-2"
-    >
+    <form action={action} className="flex flex-col items-end gap-2">
       <input type="hidden" name="id" value={id} />
-      <SubmitButton variant="secondary">Reset Password</SubmitButton>
+      <ConfirmButton
+        variant="secondary"
+        title="Reset password akun ini?"
+        body={<p>Password <b className="text-slate-900">{email}</b> menjadi <code className="font-semibold text-slate-900">{RESET_PASSWORD}</code> dan wajib diganti saat masuk. Semua perangkatnya dikeluarkan.</p>}
+        confirmLabel="Reset password"
+      >
+        Reset Password
+      </ConfirmButton>
+      {state.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
+    </form>
+  );
+}
+
+export function ManageUserButtons({ id, email, active, operator }: { id: number; email: string; active: boolean; operator: boolean }) {
+  const [state, action] = useActionState<FormState, FormData>(manageUser, {});
+  const who = <b className="text-slate-900">{email}</b>;
+  return (
+    <form action={action} className="flex flex-col items-end gap-2">
+      <input type="hidden" name="id" value={id} />
+      <div className="flex flex-wrap gap-2">
+        {active && (
+          <SubmitButton variant="secondary" name="intent" value={operator ? "bukan-operator" : "operator"}>
+            {operator ? "Cabut Operator" : "Jadikan Operator"}
+          </SubmitButton>
+        )}
+        {active ? (
+          <ConfirmButton
+            variant="secondary"
+            name="intent"
+            value="nonaktifkan"
+            title="Nonaktifkan akun ini?"
+            body={<p>{who} langsung dikeluarkan dan tidak bisa masuk sampai diaktifkan kembali.</p>}
+            confirmLabel="Nonaktifkan akun"
+          >
+            Nonaktifkan
+          </ConfirmButton>
+        ) : (
+          <SubmitButton variant="secondary" name="intent" value="aktifkan">Aktifkan</SubmitButton>
+        )}
+        <ConfirmButton
+          variant="danger"
+          danger
+          name="intent"
+          value="hapus"
+          title="Hapus akun ini secara permanen?"
+          body={
+            <>
+              <p>{who} dihapus. Riwayat pengajuan dan pengaduannya tetap tersimpan.</p>
+              <p>Pengguna masih bisa mendaftar ulang. Untuk memblokirnya, pilih Nonaktifkan.</p>
+            </>
+          }
+          confirmLabel="Hapus akun"
+        >
+          Hapus
+        </ConfirmButton>
+      </div>
       {state.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
     </form>
   );
@@ -86,7 +136,7 @@ export function ConfirmResetForm({ token }: { token: string }) {
       <SubmitButton className="w-full">Reset Password Saya</SubmitButton>
       {state.message && (
         <p className="text-center text-sm">
-          <Link href="/lupa-password" className="inline-block py-2 font-semibold text-blue-800 hover:underline">Minta link baru</Link>
+          <Link href="/lupa-password" className="inline-block py-2 font-semibold text-brand-800 hover:underline">Minta link baru</Link>
         </p>
       )}
     </form>
@@ -96,7 +146,7 @@ export function ConfirmResetForm({ token }: { token: string }) {
 function BackToLogin() {
   return (
     <p className="text-center text-sm">
-      <Link href="/login" className="inline-block py-2 font-semibold text-blue-800 hover:underline">Kembali ke halaman masuk</Link>
+      <Link href="/login" className="inline-block py-2 font-semibold text-brand-800 hover:underline">Kembali ke halaman masuk</Link>
     </p>
   );
 }

@@ -2,7 +2,8 @@ import { connection } from "next/server";
 import { scheduleBetween } from "@/lib/data";
 import { TYPE_LABEL } from "@/lib/constants";
 import { verifyFeedToken } from "@/lib/auth";
-import { dateToWib, isWholeDays } from "@/lib/time";
+import { icsDate, icsJoin, icsStamp as ics, icsText as esc } from "@/lib/ics";
+import { isWholeDays } from "@/lib/time";
 
 /**
  * iCalendar feed of approved bookings. Subscribe in Google Calendar via
@@ -46,28 +47,11 @@ export async function GET(req: Request, ctx: RouteContext<"/api/kalender/[type]"
     "END:VCALENDAR",
   ];
 
-  return new Response(lines.map(fold).join("\r\n") + "\r\n", {
+  return new Response(icsJoin(lines), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `inline; filename="${type}.ics"`,
       "Cache-Control": "private, max-age=300",
     },
   });
-}
-
-const icsDate = (d: Date) => dateToWib(d).date.replace(/-/g, "");
-const ics = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (c) => `\\${c}`);
-// RFC 5545: lines longer than 75 octets must be folded
-function fold(line: string) {
-  const out: string[] = [];
-  let rest = line;
-  while (Buffer.byteLength(rest) > 75) {
-    let cut = 75;
-    while (Buffer.byteLength(rest.slice(0, cut)) > 75) cut--;
-    out.push(rest.slice(0, cut));
-    rest = " " + rest.slice(cut);
-  }
-  out.push(rest);
-  return out.join("\r\n");
 }

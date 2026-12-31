@@ -1,10 +1,11 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import { db, bookingEvents, bookings, resources, users, vehicleReturns, type BookingStatus, type ResourceType } from "@/db";
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { db, bookingEvents, bookings, resources, users, vehicleReturns, drivers, maintenances, type BookingStatus, type ResourceType } from "@/db";
 import { ACTIVE_STATUSES } from "./constants";
 
 const VEHICLE = eq(bookings.type, "kendaraan");
 
+/** Oldest added first. */
 export async function listResources(type: ResourceType, opts: { includeInactive?: boolean } = {}) {
   return db
     .select()
@@ -14,7 +15,7 @@ export async function listResources(type: ResourceType, opts: { includeInactive?
         ? eq(resources.type, type)
         : and(eq(resources.type, type), eq(resources.active, true)),
     )
-    .orderBy(asc(resources.name));
+    .orderBy(asc(resources.createdAt), asc(resources.id));
 }
 
 export async function getResource(id: number) {
@@ -107,12 +108,14 @@ export async function getBookingById(id: string) {
 }
 
 export async function adminListBookings(filter: {
-  status?: BookingStatus | "semua";
+  /** "pengembalian": returned, waiting for an admin to approve the return. */
+  status?: BookingStatus | "semua" | "pengembalian";
   type?: ResourceType | "semua";
   q?: string;
 }) {
   const conds: SQL[] = [eq(bookings.isBlock, false), VEHICLE];
-  if (filter.status && filter.status !== "semua") conds.push(eq(bookings.status, filter.status));
+  if (filter.status === "pengembalian") conds.push(inArray(bookings.id, returnsToCheck()));
+  else if (filter.status && filter.status !== "semua") conds.push(eq(bookings.status, filter.status));
   if (filter.type && filter.type !== "semua") conds.push(eq(bookings.type, filter.type));
   if (filter.q) {
     const like = `%${filter.q}%`;
@@ -137,6 +140,23 @@ export async function adminListBookings(filter: {
       asc(bookings.startAt),
     )
     .limit(300);
+}
+
+const returnsToCheck = () => db.select({ id: vehicleReturns.bookingId }).from(vehicleReturns).where(isNull(vehicleReturns.confirmedAt));
+
+export async function returnsToCheckCount() {
+  return db.$count(vehicleReturns, isNull(vehicleReturns.confirmedAt));
+}
+
+/** Reported returns waiting for approval, longest waiting first. */
+export async function listReturnsToCheck() {
+  return db
+    .select({ booking: bookings, resource: resources, ret: vehicleReturns })
+    .from(vehicleReturns)
+    .innerJoin(bookings, eq(bookings.id, vehicleReturns.bookingId))
+    .innerJoin(resources, eq(resources.id, bookings.resourceId))
+    .where(isNull(vehicleReturns.confirmedAt))
+    .orderBy(asc(vehicleReturns.createdAt));
 }
 
 export async function countByStatus() {
@@ -216,10 +236,11 @@ export async function recapRows(from: Date, to: Date, resourceId?: number) {
   const conds: SQL[] = [VEHICLE, eq(bookings.isBlock, false), lt(bookings.startAt, to), gt(bookings.endAt, from)];
   if (resourceId) conds.push(eq(bookings.resourceId, resourceId));
   return db
-    .select({ booking: bookings, resource: resources, ret: vehicleReturns })
+    .select({ booking: bookings, resource: resources, ret: vehicleReturns, driverName: drivers.name })
     .from(bookings)
     .innerJoin(resources, eq(bookings.resourceId, resources.id))
     .leftJoin(vehicleReturns, eq(vehicleReturns.bookingId, bookings.id))
+    .leftJoin(drivers, eq(drivers.id, bookings.driverId))
     .where(and(...conds))
     .orderBy(asc(bookings.startAt), asc(bookings.createdAt));
 }
@@ -244,11 +265,39 @@ export async function listMyBookings(email: string) {
 export async function listUsers(q?: string) {
   const term = q?.trim();
   return db
-    .select({ id: users.id, email: users.email, name: users.name, createdAt: users.createdAt })
+    .select({ id: users.id, email: users.email, name: users.name, createdAt: users.createdAt, deactivatedAt: users.deactivatedAt, isOperator: users.isOperator })
     .from(users)
     .where(term ? or(ilike(users.email, `%${term}%`), ilike(users.name, `%${term}%`)) : undefined)
     .orderBy(asc(users.name))
     .limit(500);
+}
+
+export type VehicleHistory = { trips: number; upcoming: number; maintenance: number };
+
+/** What deleting a vehicle would take with it, per vehicle id (vehicles without history are missing). */
+export async function vehicleHistory(now = new Date()) {
+  const [trips, services] = await Promise.all([
+    db
+      .select({
+        id: bookings.resourceId,
+        n: count(),
+        upcoming: sql<number>`count(*) filter (where ${and(gt(bookings.endAt, now), inArray(bookings.status, ["menunggu", ...ACTIVE_STATUSES]))})`.mapWith(Number),
+      })
+      .from(bookings)
+      .where(and(VEHICLE, eq(bookings.isBlock, false)))
+      .groupBy(bookings.resourceId),
+    db.select({ id: maintenances.resourceId, n: count() }).from(maintenances).groupBy(maintenances.resourceId),
+  ]);
+  const map = new Map<number, VehicleHistory>();
+  for (const t of trips) map.set(t.id, { trips: t.n, upcoming: t.upcoming, maintenance: 0 });
+  for (const m of services) map.set(m.id, { trips: 0, upcoming: 0, ...map.get(m.id), maintenance: m.n });
+  return map;
+}
+
+/** Emails of the active operators, who are told about every field report. */
+export async function listOperatorEmails() {
+  const rows = await db.select({ email: users.email }).from(users).where(and(eq(users.isOperator, true), isNull(users.deactivatedAt)));
+  return rows.map((r) => r.email);
 }
 
 /** Approved vehicle trips whose first day has passed but have no return report yet. */

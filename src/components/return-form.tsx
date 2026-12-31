@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { adminRecordReturn, submitOwnReturn } from "@/app/actions/returns";
 import type { FormState } from "@/app/actions/booking";
-import { CLEANLINESS_OPTIONS, ISSUE_OPTIONS } from "@/lib/constants";
+import { CLEANLINESS_OPTIONS, ISSUE_OPTIONS, RATING_LABEL } from "@/lib/constants";
 import { SubmitButton } from "./forms";
 import { DatePicker } from "./pickers";
 import { Alert, Field, Input, Textarea } from "./ui";
@@ -52,6 +52,18 @@ export function ReturnForm({
           <div className="grid gap-2 sm:grid-cols-3">
             {CLEANLINESS_OPTIONS.map((o) => (
               <Radio key={o.value} name="cleanliness" value={o.value} label={o.label} defaultChecked={v.cleanliness === o.value} />
+            ))}
+          </div>
+        </Field>
+
+        <Field label="Penilaian kendaraan" name="rating" hint="Opsional. Kondisi dan kenyamanan secara keseluruhan.">
+          <div className="grid grid-cols-5 gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-lg bg-white px-1 text-center ring-1 ring-slate-300 has-checked:bg-gold-soft has-checked:ring-2 has-checked:ring-brand-700 has-focus-visible:outline-2">
+                <input type="radio" name="rating" value={n} defaultChecked={v.rating === String(n)} className="sr-only" />
+                <span className="font-bold">{n}</span>
+                <span className="text-[11px] leading-tight text-slate-500">{RATING_LABEL[n]}</span>
+              </label>
             ))}
           </div>
         </Field>
@@ -107,8 +119,8 @@ export function ReturnForm({
 
 function Radio({ name, value, label, defaultChecked }: { name: string; value: string; label: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-white px-3 py-2.5 text-sm ring-1 ring-slate-300 has-checked:bg-blue-50 has-checked:ring-2 has-checked:ring-blue-700">
-      <input type="radio" name={name} value={value} defaultChecked={defaultChecked} className="accent-blue-800" />
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-white px-3 py-2.5 text-sm ring-1 ring-slate-300 has-checked:bg-brand-50 has-checked:ring-2 has-checked:ring-brand-700">
+      <input type="radio" name={name} value={value} defaultChecked={defaultChecked} className="accent-brand-800" />
       {label}
     </label>
   );

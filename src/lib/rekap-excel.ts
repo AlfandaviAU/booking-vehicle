@@ -6,7 +6,7 @@ import { daysWithin, formatDate, formatShortDate, formatTime, lastDay, startOfWi
 
 type Recap = Awaited<ReturnType<typeof buildRecap>>;
 
-const NAVY = "FF1E3A8A";
+const NAVY = "FF1A2445";
 const BORDER: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FFCBD5E1" } },
   left: { style: "thin", color: { argb: "FFCBD5E1" } },
@@ -127,7 +127,7 @@ export async function recapWorkbook(recap: Recap, filter: { from: string; to: st
     { label: "Nomor Dasar Penugasan", width: 24 },
     { label: "Tujuan", width: 24 },
     { label: "Penumpang", width: 10 },
-    { label: "Pengemudi", width: 11 },
+    { label: "Driver", width: 18 },
     { label: "Kendaraan", width: 20 },
     { label: "Nomor Polisi", width: 13 },
     { label: "Status", width: 14 },
@@ -135,6 +135,7 @@ export async function recapWorkbook(recap: Recap, filter: { from: string; to: st
     { label: "Tanggal Pengembalian", width: 14 },
     { label: "Kebersihan", width: 14 },
     { label: "Perlu Perbaikan", width: 10 },
+    { label: "Penilaian (1-5)", width: 10 },
     { label: "Kendala Selama Pemakaian", width: 24 },
     { label: "Keterangan", width: 30 },
   ];
@@ -143,7 +144,7 @@ export async function recapWorkbook(recap: Recap, filter: { from: string; to: st
     s2,
     row,
     h2,
-    recap.rows.map(({ booking: b, resource: r, ret }, i) => {
+    recap.rows.map(({ booking: b, resource: r, ret, driverName }, i) => {
       const end = lastDay(b.endAt);
       const days = daysWithin(b.startAt, b.endAt, b.startAt, b.endAt);
       return [
@@ -157,7 +158,7 @@ export async function recapWorkbook(recap: Recap, filter: { from: string; to: st
         b.activity,
         b.destination ?? "-",
         b.participants,
-        b.needDriver ? "Ya" : "Tidak",
+        driverName ?? (b.needDriver ? "Belum ditentukan" : "Menyetir sendiri"),
         r.name,
         r.detail ?? "-",
         STATUS_LABEL[b.status],
@@ -165,6 +166,7 @@ export async function recapWorkbook(recap: Recap, filter: { from: string; to: st
         ret ? d(ret.returnDate) : "-",
         ret ? (CLEANLINESS_LABEL[ret.cleanliness] ?? ret.cleanliness) : "-",
         ret ? (ret.needsRepair ? "Ya" : "Tidak") : "-",
+        ret?.rating ?? "-",
         ret ? ret.issues.map((x) => ISSUE_LABEL[x] ?? x).join(", ") || "Tidak ada" : "-",
         ret?.issueNotes ?? "",
       ];

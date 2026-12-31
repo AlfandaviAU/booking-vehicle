@@ -15,6 +15,7 @@ import {
   unseal,
 } from "./crypto-cookie";
 import { db, users } from "@/db";
+import { ALLOWED_DOMAIN } from "./constants";
 
 /**
  * Two separate kinds of sign-in:
@@ -35,46 +36,18 @@ const cookieOpts = (maxAge: number) => ({
   maxAge,
 });
 
-export type User = { email: string; name: string; mustChangePassword?: boolean };
+export type User = { email: string; name: string; mustChangePassword?: boolean; /** Gets field reports by email and may approve returns. */ isOperator?: boolean };
 type SessionData = { email: string; name: string; sv?: number; exp: number };
 
 /* ---------- access rules ---------- */
 
-const list = (v: string | undefined) =>
-  (v ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+/** Emails outside ALLOWED_DOMAIN that may use the portal (lowercase). */
+const ALLOWED_EMAILS = ["alfanau18@gmail.com"];
 
-/** Human text for the registration rule, e.g. "@kemenkeu.go.id" (null when anyone may register). */
-export function allowedDomainsText() {
-  const domains = list(process.env.ALLOWED_DOMAINS);
-  return domains.length ? domains.map((d) => `@${d}`).join(" atau ") : null;
-}
-
-/** The single registration domain when exactly one is configured (used for the "@domain" input suffix). */
-export function registrationDomain() {
-  const domains = list(process.env.ALLOWED_DOMAINS);
-  return domains.length === 1 ? domains[0] : null;
-}
-
-/**
- * Who may create a new account: only the ALLOWED_DOMAINS (e.g. kemenkeu.go.id). The ALLOWED_EMAILS
- * exceptions may still sign in to existing accounts, but new registrations are domain-only.
- */
-export function isAllowedRegistration(email: string) {
-  const domains = list(process.env.ALLOWED_DOMAINS);
-  if (!domains.length) return isAllowedEmail(email);
-  return domains.includes(email.toLowerCase().split("@")[1] ?? "");
-}
-
-/** Optional restriction on who may register/sign in: ALLOWED_EMAILS and/or ALLOWED_DOMAINS (empty = anyone). */
+/** Who may register and sign in: ALLOWED_DOMAIN, the ALLOWED_EMAILS exceptions and the admin's own email. */
 export function isAllowedEmail(email: string) {
-  const e = email.toLowerCase();
-  const emails = list(process.env.ALLOWED_EMAILS);
-  const domains = list(process.env.ALLOWED_DOMAINS);
-  if (!emails.length && !domains.length) return true;
-  return emails.includes(e) || domains.includes(e.split("@")[1] ?? "");
+  const e = email.trim().toLowerCase();
+  return e.split("@")[1] === ALLOWED_DOMAIN || ALLOWED_EMAILS.includes(e) || e === process.env.ADMIN_EMAIL?.trim().toLowerCase();
 }
 
 /* ---------- staff session ---------- */
@@ -105,21 +78,28 @@ export const getUser = cache(async (): Promise<User | null> => {
   const s = unseal<SessionData>((await cookies()).get(SESSION_COOKIE)?.value);
   if (!s || s.exp * 1000 <= Date.now() || !isAllowedEmail(s.email)) return null;
   const [row] = await db
-    .select({ name: users.name, sv: users.sessionVersion, mustChange: users.mustChangePassword })
+    .select({ name: users.name, sv: users.sessionVersion, mustChange: users.mustChangePassword, deactivatedAt: users.deactivatedAt, isOperator: users.isOperator })
     .from(users)
     .where(eq(users.email, s.email));
-  if (!row || row.sv !== (s.sv ?? 0)) return null;
-  return { email: s.email, name: row.name, mustChangePassword: row.mustChange };
+  if (!row || row.deactivatedAt || row.sv !== (s.sv ?? 0)) return null;
+  return { email: s.email, name: row.name, mustChangePassword: row.mustChange, isOperator: row.isOperator };
 });
 
 /**
  * Use in every page/action that needs a signed-in user. Accounts reset to the default password
  * are sent to Ganti Password until they choose a new one.
  */
-export async function requireUser(next = "/") {
+export async function requireUser(next = "/beranda") {
   const u = await getUser();
   if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (u.mustChangePassword && !next.startsWith("/ganti-password")) redirect("/ganti-password?reset=1");
+  return u;
+}
+
+/** Staff pages for operators, chosen by an admin on the Pengguna page. Everyone else gets a plain 404. */
+export async function requireOperator(next: string) {
+  const u = await requireUser(next);
+  if (!u.isOperator) notFound();
   return u;
 }
 
