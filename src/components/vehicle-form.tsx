@@ -9,7 +9,7 @@ import type { VehicleHistory } from "@/lib/data";
 import { FUELS, RESOURCE_COLORS, TRANSMISSIONS, VEHICLE_KINDS } from "@/lib/constants";
 import { ConfirmButton } from "./confirm-button";
 import { SubmitButton } from "./forms";
-import { DateField } from "./pickers";
+import { DateField, DatePicker } from "./pickers";
 import { Alert, Button, Card, Field, Input, Select, Textarea } from "./ui";
 import { VehiclePhoto } from "./vehicle-photo";
 
@@ -44,6 +44,7 @@ export function VehicleForm({ vehicle, today }: { vehicle?: Resource; today: str
   const stored: Record<string, string> = Object.fromEntries(Object.entries(vehicle ?? {}).map(([k, x]) => [k, x == null ? "" : String(x)]));
   const v = state.values ?? stored;
   const active = state.values ? state.values.active === "on" : (vehicle?.active ?? true);
+  const [kmDate, setKmDate] = useState(vehicle?.odometerDate ?? "");
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
@@ -112,7 +113,9 @@ export function VehicleForm({ vehicle, today }: { vehicle?: Resource; today: str
           <Field label="Warna" name="paint" error={e.paint}><Input name="paint" defaultValue={v.paint} placeholder="Hitam" {...bad("paint")} /></Field>
           <Field label="Transmisi" name="transmission" error={e.transmission}><Select name="transmission" defaultValue={v.transmission ?? ""}><option value="">Belum diisi</option>{options(TRANSMISSIONS)}</Select></Field>
           <Field label="Bahan bakar" name="fuel" error={e.fuel}><Select name="fuel" defaultValue={v.fuel ?? ""}><option value="">Belum diisi</option>{options(FUELS)}</Select></Field>
-          <Field label="Kilometer" name="odometer" error={e.odometer}><Input name="odometer" inputMode="numeric" defaultValue={v.odometer} placeholder="45.200" {...bad("odometer")} /></Field>
+          <Field label="Kilometer" name="odometer" error={e.odometer}><Input name="odometer" inputMode="numeric" defaultValue={v.odometer} placeholder="45.200" onChange={(ev) => setKmDate(ev.target.value.trim() ? today : "")} {...bad("odometer")} /></Field>
+          {/* A new reading is dated today unless another day is picked. */}
+          <Field label="Kilometer per tanggal" name="odometerDate" error={e.odometerDate}><DatePicker name="odometerDate" value={kmDate} onChange={setKmDate} max={today} today={today} invalid={!!e.odometerDate} /></Field>
           <Field label="Nomor BMN / NUP" name="assetNo" error={e.assetNo}><Input name="assetNo" defaultValue={v.assetNo} {...bad("assetNo")} /></Field>
         </div>
       </Card>

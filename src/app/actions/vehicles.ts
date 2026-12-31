@@ -34,6 +34,7 @@ const schema = z.object({
   transmission: oneOf(TRANSMISSIONS),
   fuel: oneOf(FUELS),
   odometer: whole(0, 5_000_000, "Isi dengan angka"),
+  odometerDate: day,
   assetNo: text(60),
   serviceDue: day,
   taxDue: day,
@@ -49,6 +50,11 @@ export async function saveVehicle(_prev: FormState, formData: FormData): Promise
   const errors: Record<string, string> = {};
   if (!parsed.success) for (const i of parsed.error.issues) errors[String(i.path[0])] ??= i.message;
   if (parsed.data?.year && parsed.data.year > Number(todayWib().slice(0, 4)) + 1) errors.year = "Tahun tidak valid";
+  if (parsed.data) {
+    // A reading always has a date; without a reading there is nothing to date.
+    parsed.data.odometerDate = parsed.data.odometer === null ? null : (parsed.data.odometerDate ?? todayWib());
+    if (parsed.data.odometerDate && parsed.data.odometerDate > todayWib()) errors.odometerDate = "Tanggal tidak boleh setelah hari ini";
+  }
 
   if (parsed.data) {
     const same = sql`upper(regexp_replace(${resources.detail}, '[^A-Za-z0-9]', '', 'g')) = ${parsed.data.detail.replaceAll(" ", "")}`;

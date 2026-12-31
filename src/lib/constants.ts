@@ -59,7 +59,7 @@ export const ISSUE_LABEL = Object.fromEntries(ISSUE_OPTIONS.map((o) => [o.value,
 
 export const VEHICLE_KINDS = { mobil: "Mobil", minibus: "Minibus", pikap: "Pikap", motor: "Sepeda motor", lainnya: "Lainnya" } as const;
 export const TRANSMISSIONS = { manual: "Manual", otomatis: "Otomatis" } as const;
-export const FUELS = { bensin: "Bensin", solar: "Solar", hybrid: "Hybrid", listrik: "Listrik" } as const;
+export const FUELS = { bensin: "Pertamax", solar: "Pertadex", hybrid: "Hybrid", listrik: "Listrik" } as const;
 /** Label for a stored key; unknown or empty gives "". */
 export const labelOf = (map: Record<string, string>, key: string | null) => (key && map[key]) || "";
 export type VehicleKind = keyof typeof VEHICLE_KINDS;

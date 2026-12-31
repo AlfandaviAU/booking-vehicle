@@ -51,6 +51,8 @@ export const resources = pgTable("resources", {
   transmission: text("transmission"),
   fuel: text("fuel"),
   odometer: integer("odometer"),
+  /** Day the odometer was read. */
+  odometerDate: date("odometer_date", { mode: "string" }),
   /** BMN asset number (kode barang / NUP) */
   assetNo: text("asset_no"),
   notes: text("notes"),

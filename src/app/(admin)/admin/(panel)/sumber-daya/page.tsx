@@ -13,7 +13,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fleetToday } from "@/lib/fleet";
 import { listBlocks, listResources, usageByResource, vehicleHistory } from "@/lib/data";
 import { FUELS, TRANSMISSIONS, VEHICLE_KINDS, labelOf } from "@/lib/constants";
-import { formatRange, shiftMonth, startOfWibDay, todayWib } from "@/lib/time";
+import { formatRange, formatShortDate, shiftMonth, startOfWibDay, todayWib } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Manajemen Armada", robots: { index: false } };
 
@@ -90,7 +90,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/sumbe
                   <span className="sm:text-right">
                     {!v ? <Badge>Nonaktif</Badge> : v.readiness.level === "tidak_siap" ? <Badge tone="bad">Tidak tersedia</Badge> : v.current ? <Badge tone="warn">Dipakai</Badge> : <Badge tone="ok">Kosong</Badge>}
                     <span className="mt-1 block text-xs text-slate-500">{u?.n ?? 0} perjalanan bulan ini</span>
-                    {r.odometer !== null && <span className="mt-1 block text-xs text-slate-500">{r.odometer.toLocaleString("id-ID")} km</span>}
+                    {r.odometer !== null && <span className="mt-1 block text-xs text-slate-500">{r.odometer.toLocaleString("id-ID")} km{r.odometerDate && ` per ${formatShortDate(startOfWibDay(r.odometerDate))}`}</span>}
                   </span>
                 </span>
               </Link>
