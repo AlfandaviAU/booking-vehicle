@@ -163,15 +163,9 @@ body {
   .fleet-car {
     animation: fleet-drive 14s linear infinite;
   }
-  /* evenly spaced: a quarter of the loop each */
+  /* half a loop away from the Innova */
   .panther {
-    animation-delay: -3.5s;
-  }
-  .rush {
     animation-delay: -7s;
-  }
-  .veloz {
-    animation-delay: -10.5s;
   }
   .fleet-body {
     animation: fleet-bounce 0.7s ease-in-out infinite;
@@ -232,8 +226,7 @@ body {
 }
 @keyframes fleet-drive {
   from { transform: translateX(-12rem); }
-  /* at least 40rem, so the cars do not overlap on phones */
-  to { transform: translateX(max(100%, 40rem)); }
+  to { transform: translateX(100%); }
 }
 @keyframes fleet-bounce {
   50% { transform: translateY(-1px); }
