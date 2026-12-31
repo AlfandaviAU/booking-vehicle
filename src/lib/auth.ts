@@ -36,7 +36,7 @@ const cookieOpts = (maxAge: number) => ({
   maxAge,
 });
 
-export type User = { email: string; name: string; mustChangePassword?: boolean };
+export type User = { email: string; name: string; mustChangePassword?: boolean; /** Gets field reports by email and may approve returns. */ isOperator?: boolean };
 type SessionData = { email: string; name: string; sv?: number; exp: number };
 
 /* ---------- access rules ---------- */
@@ -78,11 +78,11 @@ export const getUser = cache(async (): Promise<User | null> => {
   const s = unseal<SessionData>((await cookies()).get(SESSION_COOKIE)?.value);
   if (!s || s.exp * 1000 <= Date.now() || !isAllowedEmail(s.email)) return null;
   const [row] = await db
-    .select({ name: users.name, sv: users.sessionVersion, mustChange: users.mustChangePassword, deactivatedAt: users.deactivatedAt })
+    .select({ name: users.name, sv: users.sessionVersion, mustChange: users.mustChangePassword, deactivatedAt: users.deactivatedAt, isOperator: users.isOperator })
     .from(users)
     .where(eq(users.email, s.email));
   if (!row || row.deactivatedAt || row.sv !== (s.sv ?? 0)) return null;
-  return { email: s.email, name: row.name, mustChangePassword: row.mustChange };
+  return { email: s.email, name: row.name, mustChangePassword: row.mustChange, isOperator: row.isOperator };
 });
 
 /**
@@ -93,6 +93,13 @@ export async function requireUser(next = "/beranda") {
   const u = await getUser();
   if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (u.mustChangePassword && !next.startsWith("/ganti-password")) redirect("/ganti-password?reset=1");
+  return u;
+}
+
+/** Staff pages for operators, chosen by an admin on the Pengguna page. Everyone else gets a plain 404. */
+export async function requireOperator(next: string) {
+  const u = await requireUser(next);
+  if (!u.isOperator) notFound();
   return u;
 }
 

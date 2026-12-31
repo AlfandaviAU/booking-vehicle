@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Car, ClipboardList, KeyRound, MessageSquareWarning, Search, Siren, UserCheck } from "lucide-react";
 import { CandiBentar, Tumpal } from "@/components/bali";
+import { FleetDrive } from "@/components/fleet-drive";
 import { DriverList, VehicleList } from "@/components/readiness";
 import { DateField } from "@/components/pickers";
 import { Card, Field, LinkButton, SectionTitle, Skeleton, Stat, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { listMyBookings } from "@/lib/data";
+import { listMyBookings, returnsToCheckCount } from "@/lib/data";
 import { fleetToday, listRunningTrips } from "@/lib/fleet";
 import { formatDate, formatRange, startOfWibDay, todayWib } from "@/lib/time";
 
@@ -24,7 +25,7 @@ export default function Page() {
 async function Home() {
   const user = await requireUser("/beranda");
   const today = todayWib();
-  const [fleet, mine, running] = await Promise.all([fleetToday(today), listMyBookings(user.email), listRunningTrips(user.email, today)]);
+  const [fleet, mine, running, toCheck] = await Promise.all([fleetToday(today), listMyBookings(user.email), listRunningTrips(user.email, today), user.isOperator ? returnsToCheckCount() : 0]);
   const free = fleet.vehicles.filter((v) => !v.current && v.readiness.level !== "tidak_siap").length;
   const freeDrivers = fleet.drivers.filter((d) => !d.trip && !d.off).length;
   const waiting = mine.filter((m) => m.booking.status === "menunggu").length;
@@ -51,8 +52,17 @@ async function Home() {
             </button>
           </form>
         </div>
+        <FleetDrive />
         <Tumpal />
       </section>
+
+      {toCheck > 0 && (
+        <Link href="/pengembalian" className="flex min-h-14 items-center gap-3 rounded-2xl bg-gold-soft px-5 py-3 font-semibold hover:brightness-[0.98]">
+          <KeyRound className="size-5 shrink-0" />
+          <span className="flex-1">{toCheck} pengembalian menunggu persetujuan operator</span>
+          <ArrowRight className="size-5 shrink-0" />
+        </Link>
+      )}
 
       {running.map(({ booking: b, resource: r }) => (
         <Card key={b.id} className="border-l-4 border-gold">

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { KeyRound } from "lucide-react";
 import { listResources, getBookingByCode } from "@/lib/data";
-import { listDrivers } from "@/lib/fleet";
+import { listDrivers, listOpenTrips } from "@/lib/fleet";
 import { requireUser } from "@/lib/auth";
 import { todayWib } from "@/lib/time";
 import { BookingForm, type BookingPrefill } from "./booking-form";
@@ -29,7 +30,20 @@ export function RequestPage({ searchParams }: { searchParams: Search }) {
 async function RequestFormLoader({ searchParams }: { searchParams: Search }) {
   await connection();
   const user = await requireUser("/kendaraan/ajukan");
-  const [sp, resources, drivers] = await Promise.all([searchParams, listResources("kendaraan"), listDrivers()]);
+  const [sp, resources, drivers, [open]] = await Promise.all([searchParams, listResources("kendaraan"), listDrivers(), listOpenTrips(user.email)]);
+  if (open)
+    return (
+      <div className="py-6 text-center">
+        <KeyRound className="mx-auto size-10 text-brand-800" aria-hidden />
+        <h2 className="mt-4 text-lg font-bold text-balance">{open.returnId ? "Pengembalian Anda sedang diperiksa" : "Kembalikan kendaraan dulu"}</h2>
+        <p className="mx-auto mt-2 max-w-md text-slate-600">
+          {open.returnId
+            ? `Anda dapat meminjam lagi setelah admin atau operator menyetujui pengembalian ${open.resource.name} (${open.booking.code}).`
+            : `Anda masih memakai ${open.resource.name} (${open.booking.code}). Setelah dikembalikan dan disetujui admin atau operator, Anda dapat meminjam lagi.`}
+        </p>
+        <LinkButton href={`/pengajuan/${open.booking.code}`} className="mt-6">{open.returnId ? "Lihat status" : "Kembalikan kendaraan"}</LinkButton>
+      </div>
+    );
   if (resources.length === 0)
     return <p className="text-slate-600">Belum ada kendaraan yang bisa dipinjam. Hubungi Subbagian Umum.</p>;
 

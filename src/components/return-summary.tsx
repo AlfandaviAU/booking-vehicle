@@ -1,4 +1,4 @@
-import { CheckCircle2, Wrench } from "lucide-react";
+import { CheckCircle2, Hourglass, Wrench } from "lucide-react";
 import type { VehicleReturn } from "@/db/schema";
 import { CLEANLINESS_LABEL, ISSUE_LABEL, RATING_LABEL } from "@/lib/constants";
 import { formatDate, formatShortDate, formatTime, startOfWibDay } from "@/lib/time";
@@ -29,6 +29,11 @@ export function ReturnSummary({ ret: r }: { ret: VehicleReturn }) {
         {r.needsRepair ? <Wrench className="size-4" /> : <CheckCircle2 className="size-4" />}
         {r.needsRepair ? "Kendaraan sudah dikembalikan, dilaporkan perlu perbaikan" : "Kendaraan sudah dikembalikan"}
       </p>
+      {!r.confirmedAt && (
+        <p className="flex items-center gap-2 text-sm font-medium text-amber-800">
+          <Hourglass className="size-4" /> Menunggu persetujuan admin atau operator
+        </p>
+      )}
       <dl className="divide-y divide-slate-100">
         {rows.map(([k, v]) => (
           <div key={k} className="grid gap-1 py-2.5 sm:grid-cols-[180px_1fr] sm:gap-4">

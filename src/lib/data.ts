@@ -108,12 +108,14 @@ export async function getBookingById(id: string) {
 }
 
 export async function adminListBookings(filter: {
-  status?: BookingStatus | "semua";
+  /** "pengembalian": returned, waiting for an admin to approve the return. */
+  status?: BookingStatus | "semua" | "pengembalian";
   type?: ResourceType | "semua";
   q?: string;
 }) {
   const conds: SQL[] = [eq(bookings.isBlock, false), VEHICLE];
-  if (filter.status && filter.status !== "semua") conds.push(eq(bookings.status, filter.status));
+  if (filter.status === "pengembalian") conds.push(inArray(bookings.id, returnsToCheck()));
+  else if (filter.status && filter.status !== "semua") conds.push(eq(bookings.status, filter.status));
   if (filter.type && filter.type !== "semua") conds.push(eq(bookings.type, filter.type));
   if (filter.q) {
     const like = `%${filter.q}%`;
@@ -138,6 +140,23 @@ export async function adminListBookings(filter: {
       asc(bookings.startAt),
     )
     .limit(300);
+}
+
+const returnsToCheck = () => db.select({ id: vehicleReturns.bookingId }).from(vehicleReturns).where(isNull(vehicleReturns.confirmedAt));
+
+export async function returnsToCheckCount() {
+  return db.$count(vehicleReturns, isNull(vehicleReturns.confirmedAt));
+}
+
+/** Reported returns waiting for approval, longest waiting first. */
+export async function listReturnsToCheck() {
+  return db
+    .select({ booking: bookings, resource: resources, ret: vehicleReturns })
+    .from(vehicleReturns)
+    .innerJoin(bookings, eq(bookings.id, vehicleReturns.bookingId))
+    .innerJoin(resources, eq(resources.id, bookings.resourceId))
+    .where(isNull(vehicleReturns.confirmedAt))
+    .orderBy(asc(vehicleReturns.createdAt));
 }
 
 export async function countByStatus() {

@@ -208,9 +208,10 @@ const adminRecipients = () =>
     .filter(Boolean);
 
 /** Tells Subbagian Umum that a vehicle came back, highlighting repair needs. */
-export async function mailReturned(b: Booking, resource: Resource, r: VehicleReturn) {
-  const to = adminRecipients();
-  if (!to.length) return;
+export async function mailReturned(b: Booking, resource: Resource, r: VehicleReturn, operators: string[] = []) {
+  const admins = adminRecipients();
+  const adminSet = new Set(admins.map((a) => a.toLowerCase()));
+  const others = operators.filter((o) => !adminSet.has(o.toLowerCase()));
   const issues = r.issues.map((i) => ISSUE_LABEL[i] ?? i).join(", ") || "Tidak ada";
   const rows: [string, string][] = [
     ["Kode", b.code],
@@ -222,17 +223,28 @@ export async function mailReturned(b: Booking, resource: Resource, r: VehicleRet
     ["Kendala selama pemakaian", issues],
   ];
   if (r.issueNotes) rows.push(["Keterangan", r.issueNotes]);
-  const base = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const subject = `[${b.code}] ${r.confirmedAt ? "Kendaraan dikembalikan" : "Perlu persetujuan: pengembalian kendaraan"}${r.needsRepair ? " — perlu perbaikan" : ""}: ${resource.name}`;
+  const title = r.needsRepair ? "Kendaraan dikembalikan, perlu perbaikan" : "Kendaraan dikembalikan";
+  const ask = r.confirmedAt
+    ? ""
+    : `<p><b>Pengembalian ini menunggu persetujuan Anda.</b> Periksa kendaraan dan kuncinya, lalu setujui. ${esc(b.employeeName)} baru dapat meminjam lagi setelah disetujui.</p>`;
+  const action = r.confirmedAt ? "Lihat detail" : "Periksa dan setujui";
+  await Promise.all([
+    admins.length && send(admins, subject, layout(title, ask + kv(rows), `${appBase()}/admin/pengajuan/${b.id}`, action)),
+    // Operators have no admin access and approve on their own page.
+    others.length && send(others, subject, layout(title, ask + kv(rows), `${appBase()}/pengembalian`, action)),
+  ]);
+}
+
+/** Tells the borrower that the return was approved. */
+export async function mailReturnConfirmed(b: Booking, resource: Resource) {
   await send(
-    to,
-    `[${b.code}] Kendaraan dikembalikan${r.needsRepair ? " — perlu perbaikan" : ""}: ${resource.name}`,
+    b.email,
+    `[${b.code}] Pengembalian disetujui: ${resource.name}`,
     layout(
-      r.needsRepair ? "Kendaraan dikembalikan, perlu perbaikan" : "Kendaraan dikembalikan",
-      `<table cellpadding="6" style="border-collapse:collapse;font-size:14px">${rows
-        .map(([k, v]) => `<tr><td style="color:#64748b;vertical-align:top">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`)
-        .join("")}</table>`,
-      `${base}/admin/pengajuan/${b.id}`,
-      "Lihat detail",
+      "Pengembalian kendaraan disetujui",
+      `<p>Yth. ${esc(b.employeeName)},</p><p>Pengembalian <b>${esc(resource.name)}</b> sudah diperiksa dan disetujui. Anda dapat meminjam kendaraan lagi.</p>`,
+      statusUrl(b),
     ),
   );
 }

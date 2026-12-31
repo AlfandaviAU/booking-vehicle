@@ -97,7 +97,7 @@ async function Detail({ params, searchParams }: PageProps<"/pengajuan/[code]">) 
           ) : (
             <>
               <p className="mt-1 mb-5 text-sm text-slate-600">
-                Setelah selesai dipakai, isi form ini saat menyerahkan kunci kendaraan ke Subbagian Umum.
+                Setelah selesai dipakai, isi form ini saat menyerahkan kunci kendaraan ke Subbagian Umum. Anda dapat meminjam lagi setelah admin atau operator menyetujui pengembaliannya.
               </p>
               <ReturnForm code={booking.code} defaultName={booking.employeeName} startDate={dateToWib(booking.startAt).date} today={today} />
             </>

@@ -5,13 +5,14 @@ import { Car, Search } from "lucide-react";
 import type { BookingStatus } from "@/db/schema";
 import { Card, Input, PageHeader, Skeleton, StatusBadge, cn } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { adminListBookings, countByStatus } from "@/lib/data";
+import { adminListBookings, countByStatus, returnsToCheckCount } from "@/lib/data";
 import { STATUS_LABEL } from "@/lib/constants";
 import { formatRange } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Pengajuan", robots: { index: false } };
 
-const TABS: (BookingStatus | "semua")[] = ["menunggu", "disetujui", "dialihkan", "ditolak", "dibatalkan", "semua"];
+type Tab = BookingStatus | "semua" | "pengembalian";
+const TABS: Tab[] = ["menunggu", "pengembalian", "disetujui", "dialihkan", "ditolak", "dibatalkan", "semua"];
 
 export default function Page({ searchParams }: PageProps<"/admin/pengajuan">) {
   return (
@@ -28,10 +29,11 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/pengajua
   await requireAdmin();
   const sp = await searchParams;
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
-  const status = (TABS as string[]).includes(str(sp.status) ?? "") ? (str(sp.status) as BookingStatus | "semua") : "menunggu";
+  const status = (TABS as string[]).includes(str(sp.status) ?? "") ? (str(sp.status) as Tab) : "menunggu";
   const q = str(sp.q)?.trim().slice(0, 80) || undefined;
 
-  const [rows, counts] = await Promise.all([adminListBookings({ status, q }), countByStatus()]);
+  const [rows, byStatus, toCheck] = await Promise.all([adminListBookings({ status, q }), countByStatus(), returnsToCheckCount()]);
+  const counts: Partial<Record<Tab, number>> = { ...byStatus, pengembalian: toCheck };
   const qs = (s: string) => {
     const p = new URLSearchParams({ status: s });
     if (q) p.set("q", q);
@@ -50,7 +52,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/pengajua
               status === t ? "bg-white" : "text-slate-600 hover:text-slate-900",
             )}
           >
-            {t === "semua" ? "Semua" : STATUS_LABEL[t]}
+            {t === "semua" ? "Semua" : t === "pengembalian" ? "Cek Pengembalian" : STATUS_LABEL[t]}
             {t !== "semua" && <span className="ml-1.5 text-xs text-slate-500 tabular-nums">{counts[t] ?? 0}</span>}
           </Link>
         ))}

@@ -5,6 +5,7 @@ import { SquareCheck } from "lucide-react";
 import kantor from "@/assets/kantor.webp";
 import { CandiBentar, Tumpal } from "@/components/bali";
 import { BookingRoad } from "@/components/booking-road";
+import { InstallApp } from "@/components/install-app";
 import { BrandLogo } from "@/components/logo";
 import { CareScene, DriverScene, HelpScene, InspectionScene, QuickScene, ResponseScene, ScheduleScene } from "@/components/feature-scenes";
 import { ComplaintHorn, VehicleTrip } from "@/components/service-scenes";
@@ -104,6 +105,7 @@ export default function Landing() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#layanan" className={gold}>Pilih layanan ↓</a>
                 <a href="#bantuan" className={ghost}>Pusat bantuan</a>
+                <InstallApp className={cn(ghost, "gap-2 lg:hidden")} />
               </div>
             </div>
             <div className="rounded-3xl bg-gold p-8 text-brand">

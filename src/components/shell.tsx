@@ -4,9 +4,10 @@ import { Suspense, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays, CalendarRange, Car, ClipboardList, FilePlus2, FileSpreadsheet, Home, KeyRound, LayoutDashboard, Menu,
+  CalendarDays, CalendarRange, Car, ClipboardCheck, ClipboardList, FilePlus2, FileSpreadsheet, Home, KeyRound, LayoutDashboard, Menu,
   MessageSquareWarning, Siren, UserCheck, Users, Wrench, X, type LucideIcon,
 } from "lucide-react";
+import { InstallApp } from "./install-app";
 import { BrandLogo, Logo } from "./logo";
 import { cn } from "./ui";
 
@@ -32,6 +33,7 @@ const STAFF: Group[] = [
     ],
   },
 ];
+const OPERATOR: Group[] = [{ title: "Operator", items: [{ href: "/pengembalian", label: "Cek Pengembalian", icon: ClipboardCheck }] }];
 const ADMIN: Group[] = [
   {
     title: "Layanan",
@@ -110,8 +112,13 @@ function Links({ groups }: { groups: Group[] }) {
   );
 }
 
+/** Extra menu entry for operators. */
+export function OperatorLinks() {
+  return <Links groups={OPERATOR} />;
+}
+
 /** App frame: sidebar on wide screens, top bar + bottom tabs on phones. `account` holds the signed-in user and sign-out. */
-export function Shell({ kind, account, children }: { kind: "staff" | "admin"; account: ReactNode; children: ReactNode }) {
+export function Shell({ kind, account, extraNav, children }: { kind: "staff" | "admin"; account: ReactNode; extraNav?: ReactNode; children: ReactNode }) {
   const groups = kind === "admin" ? ADMIN : STAFF;
   const home = kind === "admin" ? "/admin" : "/beranda";
   const menu = useRef<HTMLDialogElement>(null);
@@ -120,7 +127,7 @@ export function Shell({ kind, account, children }: { kind: "staff" | "admin"; ac
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
         <Link href={home} className="px-2" aria-label="Beranda"><Logo /></Link>
-        <nav aria-label="Menu utama" className="mt-7 min-h-0 flex-1 overflow-y-auto"><Links groups={groups} /></nav>
+        <nav aria-label="Menu utama" className="mt-7 min-h-0 flex-1 overflow-y-auto"><Links groups={groups} />{extraNav}</nav>
         {account}
       </aside>
 
@@ -170,7 +177,8 @@ export function Shell({ kind, account, children }: { kind: "staff" | "admin"; ac
             <p className="text-lg font-bold">Menu</p>
             <button type="button" onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-slate-100" aria-label="Tutup menu"><X className="size-5" /></button>
           </div>
-          <nav aria-label="Semua menu"><Links groups={groups} /></nav>
+          <nav aria-label="Semua menu"><Links groups={groups} />{extraNav}</nav>
+          {kind === "staff" && <InstallApp className="mb-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gold-soft px-3 text-[15px] font-semibold" />}
           {account}
         </div>
       </dialog>

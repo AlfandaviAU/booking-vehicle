@@ -9,7 +9,7 @@ import { db, bookings, resources } from "@/db";
 import { getUser, requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES } from "@/lib/constants";
 import { findConflicts, getBookingByCode, getResource } from "@/lib/data";
-import { busyDriverIds, getDriver } from "@/lib/fleet";
+import { busyDriverIds, getDriver, listOpenTrips } from "@/lib/fleet";
 import { mailStatusChanged, mailSubmitted } from "@/lib/mail";
 import { logEvent, rateLimit } from "@/lib/security";
 import { addDays, dayRange, formatDateRange, formatRange, todayWib } from "@/lib/time";
@@ -100,6 +100,16 @@ export async function submitVehicle(_prev: FormState, formData: FormData): Promi
 
   if (Object.keys(errors).length || !range || !resource)
     return { errors, values: raw, message: "Periksa kembali isian yang ditandai." };
+
+  // One vehicle at a time: the last one must be back, with its return approved by an admin.
+  const [open] = await listOpenTrips(user.email);
+  if (open)
+    return {
+      values: raw,
+      message: open.returnId
+        ? `Pengembalian ${open.resource.name} (${open.booking.code}) masih menunggu persetujuan admin atau operator. Setelah disetujui, Anda dapat meminjam lagi.`
+        : `Anda belum mengembalikan ${open.resource.name} (${open.booking.code}). Kembalikan dulu, lalu tunggu persetujuan admin atau operator.`,
+    };
 
   // Per-account budget against accidental double submits / abuse.
   const limit = await rateLimit("submit", user.email, 15, 3600);

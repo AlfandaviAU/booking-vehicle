@@ -1,12 +1,13 @@
 "use server";
 
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, vehicleReturns } from "@/db";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { getAdmin, requireAdmin, requireOperator, requireUser } from "@/lib/auth";
 import { CLEANLINESS_OPTIONS, ISSUE_OPTIONS } from "@/lib/constants";
-import { getBookingByCode, getBookingById, getReturn } from "@/lib/data";
-import { mailReturned } from "@/lib/mail";
+import { getBookingByCode, getBookingById, getReturn, listOperatorEmails } from "@/lib/data";
+import { mailReturnConfirmed, mailReturned } from "@/lib/mail";
 import { canReturn } from "@/lib/returns";
 import { logEvent } from "@/lib/security";
 import { dateToWib, todayWib } from "@/lib/time";
@@ -27,7 +28,7 @@ const ISSUE_VALUES = new Set<string>(ISSUE_OPTIONS.map((o) => o.value));
 
 type Row = NonNullable<Awaited<ReturnType<typeof getBookingById>>>;
 
-async function record(row: Row, formData: FormData, recordedBy: string): Promise<FormState> {
+async function record(row: Row, formData: FormData, recordedBy: string, byAdmin = false): Promise<FormState> {
   const raw = Object.fromEntries(
     [...formData.entries()].filter(([, v]) => typeof v === "string"),
   ) as Record<string, string>;
@@ -59,6 +60,8 @@ async function record(row: Row, formData: FormData, recordedBy: string): Promise
         rating: d.rating ?? null,
         issueNotes: d.issueNotes || null,
         recordedBy,
+        // An admin who records the return has the vehicle back already.
+        confirmedAt: byAdmin ? new Date() : null,
       })
       .onConflictDoNothing({ target: vehicleReturns.bookingId })
       .returning();
@@ -67,9 +70,11 @@ async function record(row: Row, formData: FormData, recordedBy: string): Promise
   });
   if (!saved) return { message: "Pengembalian untuk peminjaman ini sudah tercatat." };
 
-  await mailReturned(row.booking, row.resource, saved);
+  // Nobody approves their own return, so the borrower is not asked to.
+  const operators = byAdmin ? [] : (await listOperatorEmails()).filter((o) => o !== row.booking.email);
+  await mailReturned(row.booking, row.resource, saved, operators);
   revalidatePath("/", "layout");
-  return { ok: true, message: "Pengembalian kendaraan berhasil dicatat. Terima kasih." };
+  return { ok: true, message: byAdmin ? "Pengembalian kendaraan berhasil dicatat." : "Pengembalian terkirim. Admin atau operator akan memeriksa dan menyetujuinya." };
 }
 
 /** Borrower reports the return of their own booking. */
@@ -87,5 +92,29 @@ export async function adminRecordReturn(_prev: FormState, formData: FormData): P
   const row = await getBookingById(String(formData.get("id") ?? ""));
   if (!row) return { message: "Peminjaman tidak ditemukan." };
   if (await getReturn(row.booking.id)) return { message: "Pengembalian untuk peminjaman ini sudah tercatat." };
-  return record(row, formData, admin.name);
+  return record(row, formData, admin.name, true);
+}
+
+/** An admin or operator approves a return reported by the borrower, who may then request a vehicle again. */
+export async function confirmReturn(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await getAdmin();
+  const operator = admin ? null : await requireOperator("/pengembalian");
+  const row = await getBookingById(String(formData.get("id") ?? ""));
+  if (!row) return { message: "Peminjaman tidak ditemukan." };
+  if (operator?.email === row.booking.email)
+    return { message: "Pengembalian Anda sendiri harus disetujui admin atau operator lain." };
+  const actor = admin?.name ?? `${operator!.name} (operator)`;
+  const saved = await db.transaction(async (tx) => {
+    const [r] = await tx
+      .update(vehicleReturns)
+      .set({ confirmedAt: new Date() })
+      .where(and(eq(vehicleReturns.bookingId, row.booking.id), isNull(vehicleReturns.confirmedAt)))
+      .returning();
+    if (r) await logEvent(row.booking.id, "pengembalian_disetujui", actor, null, tx);
+    return r;
+  });
+  if (!saved) return { message: "Pengembalian ini sudah disetujui atau belum dicatat." };
+  await mailReturnConfirmed(row.booking, row.resource);
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Pengembalian disetujui. Pegawai dapat meminjam lagi." };
 }

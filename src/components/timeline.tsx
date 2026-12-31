@@ -10,6 +10,7 @@ const LABEL: Record<string, string> = {
   dibatalkan: "Dibatalkan",
   diblokir: "Diblokir",
   dikembalikan: "Pengembalian dicatat",
+  pengembalian_disetujui: "Pengembalian disetujui",
   driver: "Driver diperbarui",
 };
 const DOT: Record<string, string> = {
@@ -20,6 +21,7 @@ const DOT: Record<string, string> = {
   dibatalkan: "bg-slate-500",
   diblokir: "bg-slate-600",
   dikembalikan: "bg-brand-700",
+  pengembalian_disetujui: "bg-emerald-600",
 };
 
 /** Audit trail: who did what, and when. */

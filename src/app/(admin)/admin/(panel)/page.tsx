@@ -7,7 +7,7 @@ import type { Booking } from "@/db/schema";
 import { DriverList, VehicleList } from "@/components/readiness";
 import { Card, LinkButton, PageHeader, SectionTitle, Skeleton, Stat, cn } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { dashboardData, unreturnedCount } from "@/lib/data";
+import { dashboardData, returnsToCheckCount, unreturnedCount } from "@/lib/data";
 import { countOpenReports, fleetToday, maintenanceQueue } from "@/lib/fleet";
 import { countComplaintsByStatus } from "@/lib/complaints";
 import { addDays, formatRange, formatShortDate, startOfWibDay, todayWib } from "@/lib/time";
@@ -33,9 +33,10 @@ async function Dashboard() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const from = startOfWibDay(today);
   const to = startOfWibDay(addDays(today, 7));
-  const [{ allResources, active, pending, counts }, unreturned, complaintCounts, reportCounts, queue, fleet] = await Promise.all([
+  const [{ allResources, active, pending, counts }, unreturned, toCheck, complaintCounts, reportCounts, queue, fleet] = await Promise.all([
     dashboardData(from, to),
     unreturnedCount(),
+    returnsToCheckCount(),
     countComplaintsByStatus(),
     countOpenReports(),
     maintenanceQueue(),
@@ -63,6 +64,14 @@ async function Dashboard() {
         <Stat icon={<KeyRound />} label="Belum dikembalikan" value={unreturned} tone={unreturned ? "warn" : "neutral"} href="/admin/rekap" />
         <Stat icon={<MessageSquareWarning />} label="Pengaduan baru" value={complaintCounts.diterima ?? 0} tone={complaintCounts.diterima ? "warn" : "neutral"} href="/admin/pengaduan?status=diterima" />
       </div>
+
+      {toCheck > 0 && (
+        <Link href="/admin/pengajuan?status=pengembalian" className="flex min-h-14 items-center gap-3 rounded-2xl bg-gold-soft px-5 py-3 font-semibold hover:brightness-[0.98]">
+          <KeyRound className="size-5 shrink-0" />
+          <span className="flex-1">{toCheck} pengembalian menunggu persetujuan Anda</span>
+          <ArrowRight className="size-5 shrink-0" />
+        </Link>
+      )}
 
       {/* Pending queue */}
       <Card>

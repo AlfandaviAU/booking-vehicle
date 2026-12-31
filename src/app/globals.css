@@ -79,6 +79,11 @@ body {
 .feat-typing {
   opacity: 0;
 }
+/* Beranda: the cars of components/fleet-drive.tsx */
+.fleet-lane {
+  background: repeating-linear-gradient(90deg, var(--color-gold) 0 24px, transparent 24px 48px);
+}
+.fleet-wheel,
 .road-wheel {
   transform-box: fill-box;
   transform-origin: center;
@@ -154,6 +159,21 @@ body {
     transition: height 0.25s ease, content-visibility 0.25s allow-discrete;
   }
   .faq[open]::details-content { height: auto; }
+  .fleet-car {
+    animation: fleet-drive 11s linear infinite;
+  }
+  .veloz {
+    animation-delay: -5.5s;
+  }
+  .fleet-body {
+    animation: fleet-bounce 0.7s ease-in-out infinite;
+  }
+  .fleet-wheel {
+    animation: feat-spin 0.9s linear infinite;
+  }
+  .fleet-paused * {
+    animation-play-state: paused;
+  }
   .animations-paused :is(.road, .horn, .trip, .feat) * {
     animation-play-state: paused;
   }
@@ -201,6 +221,13 @@ body {
   67% { opacity: 1; transform: scale(1.15); }
   69%, 92% { opacity: 1; transform: none; }
   96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes fleet-drive {
+  from { transform: translateX(-12rem); }
+  to { transform: translateX(100%); }
+}
+@keyframes fleet-bounce {
+  50% { transform: translateY(-1px); }
 }
 @keyframes trip-car {
   0% { transform: translateX(-105px); }

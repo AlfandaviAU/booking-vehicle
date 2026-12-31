@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, KeyRound } from "lucide-react";
 import { BookingDetail } from "@/components/booking-detail";
 import { AssignDriverForm, DecisionPanel } from "@/components/decision-panel";
+import { ConfirmReturnForm } from "@/components/confirm-return-form";
 import { ReturnForm } from "@/components/return-form";
 import { ReturnSummary } from "@/components/return-summary";
 import { Alert, Card, Skeleton } from "@/components/ui";
@@ -94,7 +95,10 @@ async function Detail({ params }: { params: PageProps<"/admin/pengajuan/[id]">["
                 <KeyRound className="size-5 text-brand-800" /> Pengembalian Kendaraan
               </h2>
               {ret ? (
-                <ReturnSummary ret={ret} />
+                <>
+                  <ReturnSummary ret={ret} />
+                  {!ret.confirmedAt && <ConfirmReturnForm id={b.id} />}
+                </>
               ) : (
                 <>
                   <p className="-mt-2 mb-5 text-sm text-slate-600">Belum dikembalikan. Catat di sini jika kunci diserahkan langsung ke Subbagian Umum.</p>

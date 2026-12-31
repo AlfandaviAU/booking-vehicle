@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME} · ${OFFICE_NAME}`, template: `%s · ${APP_NAME}` },
   description: `Peminjaman kendaraan dinas operasional dan pengaduan internal ${OFFICE_NAME}.`,
   applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

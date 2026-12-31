@@ -223,6 +223,8 @@ export const vehicleReturns = pgTable("vehicle_returns", {
   rating: integer("rating"),
   /** Who filled in the form (borrower name or admin). */
   recordedBy: text("recorded_by").notNull(),
+  /** When an admin approved the return. Until then the borrower cannot request another vehicle. */
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

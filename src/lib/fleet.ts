@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, avg, count, desc, eq, gt, gte, inArray, isNotNull, lt, lte, ne, notExists, notInArray, sql, sum, type SQL } from "drizzle-orm";
+import { and, asc, avg, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, notExists, notInArray, sql, sum, type SQL } from "drizzle-orm";
 import {
   bookings, db, driverOffs, drivers, fieldReports, maintenances, resources, vehicleReturns,
   type Booking, type Driver, type DriverOff, type Resource,
@@ -144,9 +144,17 @@ export async function countOpenReports() {
 }
 
 /** The employee's trips that are running now: approved, started, not returned yet. */
-export function listRunningTrips(email: string, today = todayWib()) {
+export async function listRunningTrips(email: string, today = todayWib()) {
+  return (await listOpenTrips(email, today)).filter((t) => !t.returnId);
+}
+
+/**
+ * Trips that keep the employee from requesting another vehicle: approved and started, but not returned yet, or
+ * returned (returnId) and still waiting for an admin to approve the return.
+ */
+export function listOpenTrips(email: string, today = todayWib()) {
   return db
-    .select({ booking: bookings, resource: resources })
+    .select({ booking: bookings, resource: resources, returnId: vehicleReturns.id })
     .from(bookings)
     .innerJoin(resources, eq(resources.id, bookings.resourceId))
     .leftJoin(vehicleReturns, eq(vehicleReturns.bookingId, bookings.id))
@@ -157,7 +165,7 @@ export function listRunningTrips(email: string, today = todayWib()) {
         eq(bookings.isBlock, false),
         inArray(bookings.status, ACTIVE_STATUSES),
         lt(bookings.startAt, startOfWibDay(addDays(today, 1))),
-        sql`${vehicleReturns.id} is null`,
+        isNull(vehicleReturns.confirmedAt),
       ),
     )
     .orderBy(desc(bookings.startAt));
