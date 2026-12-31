@@ -5,6 +5,7 @@ import { ACTIVE_STATUSES } from "./constants";
 
 const VEHICLE = eq(bookings.type, "kendaraan");
 
+/** Oldest added first. */
 export async function listResources(type: ResourceType, opts: { includeInactive?: boolean } = {}) {
   return db
     .select()
@@ -14,7 +15,7 @@ export async function listResources(type: ResourceType, opts: { includeInactive?
         ? eq(resources.type, type)
         : and(eq(resources.type, type), eq(resources.active, true)),
     )
-    .orderBy(asc(resources.name));
+    .orderBy(asc(resources.createdAt), asc(resources.id));
 }
 
 export async function getResource(id: number) {
