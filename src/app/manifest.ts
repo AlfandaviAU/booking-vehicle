@@ -9,7 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: APP_NAME,
     description: `Peminjaman kendaraan dinas operasional dan pengaduan internal ${OFFICE_NAME}.`,
     lang: "id",
-    start_url: "/beranda",
+    // The public front page: /beranda would send anyone signed out to the login page.
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#1a2445",
