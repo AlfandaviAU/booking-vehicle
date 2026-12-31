@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarSearch, Car, Headset, MessageSquareWarning, SquareCheck, UserCheck, Wrench, Zap } from "lucide-react";
+import { SquareCheck } from "lucide-react";
 import kantor from "@/assets/kantor.webp";
 import { CandiBentar, Tumpal } from "@/components/bali";
 import { BookingRoad } from "@/components/booking-road";
 import { BrandLogo } from "@/components/logo";
+import { CareScene, DriverScene, HelpScene, InspectionScene, QuickScene, ResponseScene, ScheduleScene } from "@/components/feature-scenes";
+import { ComplaintHorn, VehicleTrip } from "@/components/service-scenes";
 import { cn } from "@/components/ui";
 import { APP_MEANING, APP_NAME, OFFICE_NAME } from "@/lib/constants";
 
@@ -17,17 +19,17 @@ export const metadata: Metadata = {
 };
 
 const features = [
-  { icon: CalendarSearch, name: "Transparansi Ketersediaan", brief: <>Jadwal <em>real-time</em></>, text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
-  { icon: Zap, name: "Peminjaman Cepat", brief: "Persetujuan instan", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
-  { icon: UserCheck, name: "Kesiapan Driver", brief: "Siap sedia", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
-  { icon: Car, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
-  { icon: Headset, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
-  { icon: Wrench, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
+  { scene: ScheduleScene, name: "Transparansi Ketersediaan", brief: <>Jadwal <em>real-time</em></>, text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
+  { scene: QuickScene, name: "Peminjaman Cepat", brief: "Persetujuan instan", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
+  { scene: DriverScene, name: "Kesiapan Driver", brief: "Siap sedia", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
+  { scene: InspectionScene, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
+  { scene: ResponseScene, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
+  { scene: CareScene, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
 ];
 
 const services = [
   {
-    icon: Car,
+    scene: VehicleTrip,
     no: "01 / Mobilitas",
     name: "Peminjaman Kendaraan Dinas",
     tag: "Jadwal, pengajuan, pengembalian",
@@ -36,7 +38,7 @@ const services = [
     cta: "Masuk ke Layanan Kendaraan",
   },
   {
-    icon: MessageSquareWarning,
+    scene: ComplaintHorn,
     no: "02 / Pengaduan",
     name: "Pengaduan Internal",
     tag: "Identitas dapat dirahasiakan",
@@ -55,12 +57,12 @@ const steps = [
 
 const faqs = [
   { q: "Siapa yang dapat menggunakan portal ini?", a: `Pegawai ${OFFICE_NAME} yang memiliki akun resmi kemenkeu.go.id dan telah mendapatkan persetujuan dari tim ${APP_NAME}.` },
-  { q: "Apa yang perlu disiapkan sebelum mengajukan?", a: "Nomor dasar penugasan (Surat Tugas atau Nota Dinas), tujuan, jumlah penumpang, dan tanggal pemakaian. Satu pengajuan berlaku paling lama 14 hari." },
+  { q: "Apa yang perlu disiapkan sebelum mengajukan?", a: "Nomor dasar penugasan (Surat Tugas/Nota Dinas/Izin atasan), tujuan, jumlah penumpang, dan tanggal pemakaian." },
   { q: "Bagaimana jika kendaraan yang dipilih sudah terpakai?", a: "Formulir langsung memberi tahu jika jadwalnya bentrok dan menampilkan kendaraan lain yang tersedia. Subbagian Umum juga dapat mengalihkan pengajuan ke kendaraan lain." },
   { q: "Bagaimana saya tahu pengajuan disetujui?", a: "Anda menerima email beserta undangan kalender. Terima undangannya agar perjalanan tercatat di kalender Outlook dan Microsoft Teams." },
   { q: "Bagaimana jika perjalanan batal?", a: "Batalkan melalui menu Pengajuan Saya sebelum hari keberangkatan agar kendaraan dapat dipakai pegawai lain." },
   { q: "Apa yang dilakukan setelah kendaraan selesai dipakai?", a: "Isi formulir pengembalian: kebersihan kendaraan, kendala selama pemakaian, dan apakah perlu perbaikan." },
-  { q: "Apakah identitas pelapor pengaduan aman?", a: "Anda dapat memilih merahasiakan identitas dari petugas yang menindaklanjuti. Lampiran disimpan secara privat." },
+  { q: "Apakah identitas pelapor pengaduan aman?", a: "Anda dapat memilih merahasiakan identitas dari petugas yang menindaklanjuti dengan mencentang “Rahasiakan identitas saya” di formulir pengaduan. Lampiran disimpan secara privat." },
 ];
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
@@ -152,11 +154,9 @@ export default function Landing() {
             <p className={cn(eyebrow, "text-slate-600")}>Mobilitas terkoordinasi, tugas terlayani</p>
             <h2 className={cn(h2, "mt-3")}>Enam Fitur {APP_NAME}</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(({ icon: Icon, name, text }) => (
-                <li key={name} className="rounded-3xl border border-slate-200 p-7">
-                  <span className="grid size-12 place-items-center rounded-xl bg-gold-soft">
-                    <Icon className="size-6" strokeWidth={1.8} aria-hidden />
-                  </span>
+              {features.map(({ scene: Scene, name, text }) => (
+                <li key={name} className="rounded-3xl border border-slate-200 p-5 sm:p-6">
+                  <Scene />
                   <h3 className="mt-5 text-xl font-bold">{name}</h3>
                   <p className="mt-2 leading-relaxed text-slate-600">{text}</p>
                 </li>
@@ -170,13 +170,13 @@ export default function Landing() {
             <p className={cn(eyebrow, "text-slate-600")}>Satu portal, dua layanan</p>
             <h2 className={cn(h2, "mt-3")}>Pilih Layanan</h2>
             <div className="mt-10 grid gap-5 md:grid-cols-2">
-              {services.map(({ icon: Icon, ...s }, i) => {
+              {services.map(({ scene: Scene, ...s }, i) => {
                 const dark = i === 0;
                 return (
                   <article key={s.name} className={cn("flex flex-col rounded-3xl p-7 sm:p-9", dark ? "bg-brand text-white" : "border border-slate-200 bg-white")}>
-                    <div className="flex items-center justify-between gap-4">
-                      <Icon className={cn("size-10", dark && "text-gold")} strokeWidth={1.8} aria-hidden />
-                      <span className={cn(eyebrow, dark ? "text-white/70" : "text-slate-600")}>{s.no}</span>
+                    <div className="flex h-14 items-center justify-between gap-4">
+                      <Scene />
+                      <span className={cn(eyebrow, "shrink-0", dark ? "text-white/70" : "text-slate-600")}>{s.no}</span>
                     </div>
                     <h3 className="mt-6 text-2xl font-bold">{s.name}</h3>
                     <p className={cn("mt-4 rounded-lg px-3 py-2.5 text-sm font-bold", dark ? "bg-white/10 text-gold" : "bg-gold-soft")}>{s.tag}</p>
@@ -216,10 +216,11 @@ export default function Landing() {
                 <Link href="/daftar" className="py-2 underline underline-offset-4">Daftar akun</Link>
                 <Link href="/lupa-password" className="py-2 underline underline-offset-4">Lupa password</Link>
               </p>
+              <div className="mt-8 max-w-sm"><HelpScene /></div>
             </div>
             <div className="divide-y divide-slate-200 self-start rounded-3xl border border-slate-200">
               {faqs.map((f, i) => (
-                <details key={f.q} open={i === 0} className="group p-5 sm:p-6">
+                <details key={f.q} open={i === 0} className="faq group p-5 sm:p-6">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
                     {f.q}
                     <span aria-hidden className="text-2xl leading-none font-normal transition group-open:rotate-45">+</span>
