@@ -8,7 +8,7 @@ import {
   MessageSquareWarning, Siren, UserCheck, Users, Wrench, X, type LucideIcon,
 } from "lucide-react";
 import { InstallApp } from "./install-app";
-import { AppMark, BrandLogo, Logo } from "./logo";
+import { BrandLogo, Logo } from "./logo";
 import { cn } from "./ui";
 
 type Item = { href: string; label: string; short?: string; icon: LucideIcon };
@@ -135,7 +135,6 @@ export function Shell({ kind, account, extraNav, children }: { kind: "staff" | "
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
           <Link href={home} className="flex items-center gap-3">
             <BrandLogo className="h-7" />
-            <AppMark className="-mr-1.5 h-7 w-8" />
             <span className="text-sm font-bold">{kind === "admin" ? "Admin" : "MANDARA RAJA"}</span>
           </Link>
         </header>
