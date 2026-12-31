@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ConfirmResetForm } from "@/components/account-forms";
 import { AuthShell } from "@/components/auth-shell";
 import { Alert, Skeleton } from "@/components/ui";
@@ -20,6 +21,7 @@ export default function Page({ searchParams }: PageProps<"/reset-password">) {
 }
 
 async function Body({ searchParams }: { searchParams: PageProps<"/reset-password">["searchParams"] }) {
+  await connection(); // the expiry check depends on the current time: always request-time
   const { token } = await searchParams;
   // Cheap pre-check (decrypt + expiry) so a dead link says so right away. The action checks everything again.
   if (typeof token !== "string" || !readResetToken(token))

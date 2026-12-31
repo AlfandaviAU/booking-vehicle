@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, users } from "@/db";
 import { CompleteRegistrationForm } from "@/components/auth-forms";
@@ -23,6 +24,7 @@ export default function Page({ searchParams }: PageProps<"/daftar/lanjut">) {
 }
 
 async function Body({ searchParams }: { searchParams: PageProps<"/daftar/lanjut">["searchParams"] }) {
+  await connection(); // the expiry check depends on the current time: always request-time
   const { token } = await searchParams;
   const t = typeof token === "string" ? readRegisterToken(token) : null;
   if (!t || !isAllowedEmail(t.email))
