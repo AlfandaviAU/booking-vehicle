@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Car, ClipboardList, KeyRound, MessageSquareWarning, Search, Siren, UserCheck } from "lucide-react";
 import { CandiBentar, Tumpal } from "@/components/bali";
 import { FleetDrive } from "@/components/fleet-drive";
+import { InstallApp } from "@/components/install-app";
 import { DriverList, VehicleList } from "@/components/readiness";
 import { DateField } from "@/components/pickers";
 import { Card, Field, LinkButton, SectionTitle, Skeleton, Stat, StatusBadge } from "@/components/ui";
@@ -55,6 +56,8 @@ async function Home() {
         <FleetDrive />
         <Tumpal />
       </section>
+
+      <InstallApp className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 font-semibold ring-1 ring-slate-300 hover:bg-slate-50 lg:hidden" />
 
       {toCheck > 0 && (
         <Link href="/pengembalian" className="flex min-h-14 items-center gap-3 rounded-2xl bg-gold-soft px-5 py-3 font-semibold hover:brightness-[0.98]">

@@ -111,8 +111,10 @@ export default function Landing() {
             </div>
             <div className="rounded-3xl bg-gold p-8 text-brand">
               <p className={eyebrow}>Sarana mobilitas kedinasan</p>
-              <p className="mt-4 text-8xl leading-none font-bold tracking-tighter">{features.length}</p>
-              <p className="mt-4 text-2xl leading-tight font-bold">Fitur untuk kelancaran tugas</p>
+              <div className="mt-4 flex items-center gap-4">
+                <p className="text-8xl leading-none font-bold tracking-tighter">{features.length}</p>
+                <p className="text-2xl leading-tight font-bold">Fitur untuk kelancaran tugas</p>
+              </div>
               <ul className="mt-5 space-y-2 border-t border-brand/20 pt-5 text-sm">
                 {features.map((f) => (
                   <li key={f.name} className="flex items-start gap-2">
