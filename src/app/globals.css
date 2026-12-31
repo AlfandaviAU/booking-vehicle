@@ -160,10 +160,17 @@ body {
   }
   .faq[open]::details-content { height: auto; }
   .fleet-car {
-    animation: fleet-drive 11s linear infinite;
+    animation: fleet-drive 14s linear infinite;
+  }
+  /* evenly spaced: a quarter of the loop each */
+  .panther {
+    animation-delay: -3.5s;
+  }
+  .rush {
+    animation-delay: -7s;
   }
   .veloz {
-    animation-delay: -5.5s;
+    animation-delay: -10.5s;
   }
   .fleet-body {
     animation: fleet-bounce 0.7s ease-in-out infinite;
@@ -224,7 +231,8 @@ body {
 }
 @keyframes fleet-drive {
   from { transform: translateX(-12rem); }
-  to { transform: translateX(100%); }
+  /* at least 40rem, so the cars do not overlap on phones */
+  to { transform: translateX(max(100%, 40rem)); }
 }
 @keyframes fleet-bounce {
   50% { transform: translateY(-1px); }
