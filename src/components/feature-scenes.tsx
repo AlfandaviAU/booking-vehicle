@@ -196,6 +196,33 @@ export function CareScene() {
   );
 }
 
+/** Pengaduan Internal: a complaint drops into the box, the identity stays locked and the follow-up is ticked off. */
+export function ComplaintScene() {
+  return (
+    <Scene>
+      <g className="feat-drop">
+        <rect x="54" y="12" width="56" height="62" rx="6" fill="#fff" stroke={NAVY} strokeWidth="4" />
+        <path d="M65 27h34M65 38h34M65 49h22" stroke={MIST} strokeWidth="5" />
+      </g>
+      <path d="M36 66h92v54c0 5-3 8-8 8H44c-5 0-8-3-8-8Z" fill={NAVY} />
+      <path d="M30 60h104v14H30Z" fill={GOLD} stroke={NAVY} strokeWidth="4" />
+      <path d="M60 67h44" stroke={NAVY} strokeWidth="5" />
+      <path d="M66 92h32v14H82l-8 8v-8h-8Z" fill={GOLD} />
+      <path d="M176 48V36c0-22 32-22 32 0v12" stroke={NAVY} strokeWidth="7" />
+      <rect x="164" y="46" width="56" height="42" rx="8" fill={GOLD} stroke={NAVY} strokeWidth="4" />
+      <circle cx="192" cy="63" r="5" fill={NAVY} />
+      <path d="M192 65v10" stroke={NAVY} strokeWidth="5" />
+      <path d="M160 112h64" stroke={NAVY} strokeWidth="4" />
+      {[160, 192, 224].map((x, i) => (
+        <g key={x}>
+          <circle cx={x} cy="112" r="10" fill="#fff" stroke={NAVY} strokeWidth="3" />
+          <Check x={x} y={112} delay={0.8 + i * 0.5} />
+        </g>
+      ))}
+    </Scene>
+  );
+}
+
 /** Pusat Bantuan: a question comes in, someone types, and the answer appears. */
 export function HelpScene() {
   return (

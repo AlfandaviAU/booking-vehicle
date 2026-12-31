@@ -7,7 +7,7 @@ import { CandiBentar, Tumpal } from "@/components/bali";
 import { BookingRoad } from "@/components/booking-road";
 import { InstallApp } from "@/components/install-app";
 import { BrandLogo } from "@/components/logo";
-import { CareScene, DriverScene, HelpScene, InspectionScene, QuickScene, ResponseScene, ScheduleScene } from "@/components/feature-scenes";
+import { CareScene, ComplaintScene, DriverScene, HelpScene, InspectionScene, QuickScene, ResponseScene, ScheduleScene } from "@/components/feature-scenes";
 import { ComplaintHorn, VehicleTrip } from "@/components/service-scenes";
 import { cn } from "@/components/ui";
 import { APP_MEANING, APP_NAME, OFFICE_NAME } from "@/lib/constants";
@@ -26,6 +26,7 @@ const features = [
   { scene: InspectionScene, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
   { scene: ResponseScene, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
   { scene: CareScene, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
+  { scene: ComplaintScene, name: "Pengaduan Internal", brief: "Bisa dirahasiakan", text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja. Identitas dapat dirahasiakan, dan tindak lanjutnya bisa dipantau." },
 ];
 
 const services = [
@@ -154,13 +155,16 @@ export default function Landing() {
         <section id="fitur" className="scroll-mt-4 border-t border-slate-200 py-16 lg:py-24">
           <div className={wrap}>
             <p className={cn(eyebrow, "text-slate-600")}>Mobilitas terkoordinasi, tugas terlayani</p>
-            <h2 className={cn(h2, "mt-3")}>Enam Fitur {APP_NAME}</h2>
+            <h2 className={cn(h2, "mt-3")}>Tujuh Fitur {APP_NAME}</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ scene: Scene, name, text }) => (
-                <li key={name} className="rounded-3xl border border-slate-200 p-5 sm:p-6">
-                  <Scene />
-                  <h3 className="mt-5 text-xl font-bold">{name}</h3>
-                  <p className="mt-2 leading-relaxed text-slate-600">{text}</p>
+                // The seventh card has no neighbours, so it fills its row with the picture beside the text.
+                <li key={name} className="group rounded-3xl border border-slate-200 p-5 sm:p-6 sm:nth-7:col-span-full sm:nth-7:flex sm:nth-7:items-center sm:nth-7:gap-8">
+                  <div className="shrink-0 sm:group-nth-7:w-2/5 lg:group-nth-7:w-[30%]"><Scene /></div>
+                  <div className="mt-5 sm:group-nth-7:mt-0">
+                    <h3 className="text-xl font-bold">{name}</h3>
+                    <p className="mt-2 leading-relaxed text-slate-600">{text}</p>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -140,6 +140,7 @@ body {
     transform-origin: center;
   }
   .feat-pop { animation: feat-pop 6s infinite both; }
+  .feat-drop { animation: feat-drop 6s ease-in-out infinite both; }
   .feat-look { animation: feat-look 6s ease-in-out infinite both; }
   .feat-spin { animation: feat-spin 3s linear infinite; }
   .feat-slow { animation-duration: 12s; }
@@ -280,6 +281,12 @@ body {
   10% { opacity: 1; transform: scale(1.15); }
   14%, 72% { opacity: 1; transform: none; }
   78%, 100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes feat-drop {
+  0% { opacity: 0; transform: translateY(-14px); }
+  8%, 14% { opacity: 1; transform: translateY(-8px); }
+  30%, 80% { opacity: 1; transform: translateY(20px); }
+  88%, 100% { opacity: 0; transform: translateY(40px); }
 }
 @keyframes feat-look {
   0%, 100% { transform: translate(-72px, -10px); }
