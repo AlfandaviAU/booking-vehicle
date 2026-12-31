@@ -15,6 +15,8 @@ Web app for borrowing official vehicles and for internal complaints. Users regis
 | Tim responsif | `/kendala`: report a problem during a trip | `/admin/kendala`: call, WhatsApp, respond |
 | Evaluasi dan pemeliharaan | Rating and damage in the return form | `/admin/pemeliharaan`: follow-ups, schedule, cost, ratings |
 
+The admin can edit the text of the public front page at `/admin/halaman-depan`; the defaults are in `src/lib/landing.ts`.
+
 Also: internal complaints (`/pengaduan`), recap with Excel export (`/admin/rekap`), and a private `.ics` feed of the schedule.
 
 **Outlook / Teams calendar:** the approval email carries a calendar invitation. Once accepted, the trip shows in Outlook and Teams with a reminder the day before. Moving a trip or changing its driver sends an update; cancelling withdraws it. Needs the `SMTP_*` variables.

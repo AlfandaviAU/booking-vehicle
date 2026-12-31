@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   serial,
@@ -366,3 +367,10 @@ export const complaintEvents = pgTable(
 
 export type Complaint = typeof complaints.$inferSelect;
 export type ComplaintFile = typeof complaintFiles.$inferSelect;
+
+/** Texts the admin can edit, one row per page. "landing" holds the front page (see lib/landing.ts). */
+export const siteContent = pgTable("site_content", {
+  key: text("key").primaryKey(),
+  data: jsonb("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

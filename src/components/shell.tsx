@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays, CalendarRange, Car, ClipboardCheck, ClipboardList, FilePlus2, FileSpreadsheet, Home, KeyRound, LayoutDashboard, Menu,
-  MessageSquareWarning, Siren, UserCheck, Users, Wrench, X, type LucideIcon,
+  MessageSquareWarning, PanelsTopLeft, Siren, UserCheck, Users, Wrench, X, type LucideIcon,
 } from "lucide-react";
 import { InstallApp } from "./install-app";
 import { BrandLogo, Logo } from "./logo";
@@ -58,6 +58,7 @@ const ADMIN: Group[] = [
     title: "Data",
     items: [
       { href: "/admin/pengguna", label: "Pengguna", icon: Users },
+      { href: "/admin/halaman-depan", label: "Halaman Depan", icon: PanelsTopLeft },
     ],
   },
 ];

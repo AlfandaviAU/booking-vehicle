@@ -11,61 +11,22 @@ import { CareScene, ComplaintScene, DriverScene, HelpScene, InspectionScene, Qui
 import { ComplaintHorn, VehicleTrip } from "@/components/service-scenes";
 import { cn } from "@/components/ui";
 import { APP_MEANING, APP_NAME, OFFICE_NAME } from "@/lib/constants";
-
-const ADDRESS = "Gedung KPKNL Singaraja, Jl. Udayana No. 10, Banyuasri, Kec. Buleleng, Kab. Buleleng, Bali 81116";
+import { getLanding } from "@/lib/landing-content";
 
 export const metadata: Metadata = {
   title: { absolute: `${APP_NAME} | Portal Kendaraan Operasional ${OFFICE_NAME}` },
   description: `Portal peminjaman kendaraan dinas operasional dan pengaduan internal pegawai ${OFFICE_NAME}.`,
 };
 
-const features = [
-  { scene: ScheduleScene, name: "Transparansi Ketersediaan", brief: <>Jadwal <em>real-time</em></>, text: "Jadwal pemakaian setiap kendaraan dapat dilihat seluruh pegawai sebelum merencanakan perjalanan." },
-  { scene: QuickScene, name: "Peminjaman Cepat", brief: "Persetujuan instan", text: "Pilih tanggal, kendaraan yang tersedia langsung terlihat. Pengajuan lama bisa dipakai ulang." },
-  { scene: DriverScene, name: "Kesiapan Driver", brief: "Siap sedia", text: "Lihat driver yang siap bertugas dan pilih langsung saat mengajukan peminjaman." },
-  { scene: InspectionScene, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
-  { scene: ResponseScene, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
-  { scene: CareScene, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
-  { scene: ComplaintScene, name: "Pengaduan Internal", brief: "Identitas pengirim dirahasiakan", text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja. Identitas dapat dirahasiakan, dan tindak lanjutnya bisa dipantau." },
+/** Pictures and links that go with the texts, in the same order. */
+const featureScenes = [ScheduleScene, QuickScene, DriverScene, InspectionScene, ResponseScene, CareScene, ComplaintScene];
+const serviceParts = [
+  { scene: VehicleTrip, no: "01 / Mobilitas", href: "/kendaraan" },
+  { scene: ComplaintHorn, no: "02 / Pengaduan", href: "/pengaduan" },
 ];
 
-const services = [
-  {
-    scene: VehicleTrip,
-    no: "01 / Mobilitas",
-    name: "Peminjaman Kendaraan Dinas",
-    tag: "Jadwal, pengajuan, pengembalian",
-    text: "Untuk perjalanan dinas dan kegiatan operasional. Cek jadwal, ajukan dengan nomor dasar penugasan, pilih dengan atau tanpa pengemudi, lalu laporkan pengembalian.",
-    href: "/kendaraan",
-    cta: "Masuk ke Layanan Kendaraan",
-  },
-  {
-    scene: ComplaintHorn,
-    no: "02 / Pengaduan",
-    name: "Pengaduan Internal",
-    tag: "Identitas dapat dirahasiakan",
-    text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja, lengkap dengan bukti dan dokumen pendukung, lalu pantau tindak lanjutnya.",
-    href: "/pengaduan",
-    cta: "Masuk ke Layanan Pengaduan",
-  },
-];
-
-const steps = [
-  { t: "Cek jadwal", d: "Pastikan kendaraan tersedia pada tanggal yang dibutuhkan." },
-  { t: "Ajukan", d: "Isi formulir dengan nomor dasar penugasan, tujuan, dan tanggal." },
-  { t: "Tunggu persetujuan", d: "Subbagian Umum menyetujui, mengalihkan, atau menolak pengajuan." },
-  { t: "Kembalikan", d: "Setelah dipakai, laporkan pengembalian dan kondisi kendaraan." },
-];
-
-const faqs = [
-  { q: "Siapa yang dapat menggunakan portal ini?", a: `Pegawai ${OFFICE_NAME} yang memiliki akun resmi kemenkeu.go.id dan telah mendapatkan persetujuan dari tim ${APP_NAME}.` },
-  { q: "Apa yang perlu disiapkan sebelum mengajukan?", a: "Nomor dasar penugasan (Surat Tugas/Nota Dinas/Izin atasan), tujuan, jumlah penumpang, dan tanggal pemakaian." },
-  { q: "Bagaimana jika kendaraan yang dipilih sudah terpakai?", a: "Formulir langsung memberi tahu jika jadwalnya bentrok dan menampilkan kendaraan lain yang tersedia. Subbagian Umum juga dapat mengalihkan pengajuan ke kendaraan lain." },
-  { q: "Bagaimana saya tahu pengajuan disetujui?", a: "Anda menerima email beserta undangan kalender. Terima undangannya agar perjalanan tercatat di kalender Outlook dan Microsoft Teams." },
-  { q: "Bagaimana jika perjalanan batal?", a: "Batalkan melalui menu Pengajuan Saya sebelum hari keberangkatan agar kendaraan dapat dipakai pegawai lain." },
-  { q: "Apa yang dilakukan setelah kendaraan selesai dipakai?", a: "Isi formulir pengembalian: kebersihan kendaraan, kendala selama pemakaian, dan apakah perlu perbaikan." },
-  { q: "Apakah identitas pelapor pengaduan aman?", a: "Anda dapat memilih merahasiakan identitas dari petugas yang menindaklanjuti dengan mencentang “Rahasiakan identitas saya” di formulir pengaduan. Lampiran disimpan secara privat." },
-];
+/** The one foreign term in the default texts is set in italics. */
+const brief = (text: string) => text.split(/(real-time)/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 const eyebrow = "text-xs font-bold tracking-[0.16em] uppercase";
@@ -75,10 +36,11 @@ const gold = `${button} bg-gold text-brand hover:brightness-105`;
 const ghost = `${button} bg-white/10 text-white hover:bg-white/15`;
 
 /**
- * Public landing page; its content needs no session or database. Links go straight to the app pages: the proxy sends visitors
+ * Public landing page. Its text can be edited by the admin and is cached until then (getLanding). Links go straight to the app pages: the proxy sends visitors
  * without a session to /login first and brings them back afterwards.
  */
-export default function Landing() {
+export default async function Landing() {
+  const t = await getLanding();
   return (
     <div className={"bg-white text-brand"}>
       <header className="hero relative overflow-hidden text-white">
@@ -98,10 +60,10 @@ export default function Landing() {
               <p className="shine w-fit text-3xl font-bold tracking-[0.05em] text-gold sm:text-4xl">{APP_NAME}</p>
               <p className="mt-1 text-sm font-semibold tracking-wide text-gold">{APP_MEANING}</p>
               <h1 className="mt-6 text-4xl leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl lg:text-[56px]">
-                Portal Manajemen Kendaraan Operasional
+                {t.heroTitle}
               </h1>
               <p className="mt-6 max-w-xl text-lg text-gold">
-                Mobilitas terkoordinasi, tugas terlayani.<br /><span className="text-white/80">Peminjaman kendaraan dinas dan pengaduan internal dalam satu tempat.</span>
+                {t.heroTagline}<br /><span className="text-white/80">{t.heroText}</span>
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#layanan" className={gold}>Pilih layanan ↓</a>
@@ -110,16 +72,16 @@ export default function Landing() {
               </div>
             </div>
             <div className="rounded-3xl bg-gold p-8 text-brand">
-              <p className={eyebrow}>Sarana mobilitas kedinasan</p>
+              <p className={eyebrow}>{t.cardEyebrow}</p>
               <div className="mt-4 flex items-center gap-4">
-                <p className="text-8xl leading-none font-bold tracking-tighter">{features.length}</p>
-                <p className="text-2xl leading-tight font-bold">Fitur untuk kelancaran tugas</p>
+                <p className="text-8xl leading-none font-bold tracking-tighter">{t.features.length}</p>
+                <p className="text-2xl leading-tight font-bold">{t.cardTitle}</p>
               </div>
               <ul className="mt-5 space-y-2 border-t border-brand/20 pt-5 text-sm">
-                {features.map((f) => (
-                  <li key={f.name} className="flex items-start gap-2">
+                {t.features.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2">
                     <SquareCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    <span><strong className="font-bold">{f.name}</strong> – {f.brief}</span>
+                    <span><strong className="font-bold">{f.name}</strong> – {brief(f.brief)}</span>
                   </li>
                 ))}
               </ul>
@@ -129,7 +91,7 @@ export default function Landing() {
           <BookingRoad />
 
           <p className="py-6 text-sm text-white/80">
-            Melayani Sepenuh Hati dengan Semangat SAKTI (Santun, Akuntabel, Kolaborasi, Transparansi, Integritas)
+            {t.heroNote}
           </p>
         </div>
         <Tumpal />
@@ -143,12 +105,10 @@ export default function Landing() {
               <figcaption className="mt-4 rounded-xl bg-gold-soft px-3 py-3 text-center text-sm font-bold">Gedung {OFFICE_NAME}</figcaption>
             </figure>
             <div>
-              <p className={cn(eyebrow, "text-slate-600")}>Melanjutkan hal-hal baik</p>
-              <h2 className={cn(h2, "mt-3")}>Akses Kemudahan Layanan Mobilitas Bersama</h2>
+              <p className={cn(eyebrow, "text-slate-600")}>{t.aboutEyebrow}</p>
+              <h2 className={cn(h2, "mt-3")}>{t.aboutTitle}</h2>
               <div className="mt-6 space-y-4 leading-relaxed text-slate-600">
-                <p>Portal ini dibuat untuk mendukung kelancaran tugas kedinasan pegawai {OFFICE_NAME}, sebagai bentuk komitmen Subbagian Umum menghadirkan pencatatan digital.</p>
-                <p>Tujuannya sederhana: pegawai lebih mudah melihat ketersediaan kendaraan kapan saja sebelum merencanakan perjalanan dinas, secara transparan.</p>
-                <p>Mari terus jaga kebersamaan dan kelancaran tugas kita dengan semangat SAKTI.</p>
+                {t.aboutText.split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}
               </div>
             </div>
           </div>
@@ -156,40 +116,42 @@ export default function Landing() {
 
         <section id="fitur" className="scroll-mt-4 border-t border-slate-200 py-16 lg:py-24">
           <div className={wrap}>
-            <p className={cn(eyebrow, "text-slate-600")}>Mobilitas terkoordinasi, tugas terlayani</p>
-            <h2 className={cn(h2, "mt-3")}>Tujuh Fitur {APP_NAME}</h2>
+            <p className={cn(eyebrow, "text-slate-600")}>{t.featuresEyebrow}</p>
+            <h2 className={cn(h2, "mt-3")}>{t.featuresTitle}</h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(({ scene: Scene, name, text }) => (
+              {t.features.map(({ name, text }, i) => {
+                const Scene = featureScenes[i];
                 // The seventh card has no neighbours, so it fills its row with the picture beside the text.
-                <li key={name} className="group rounded-3xl border border-slate-200 p-5 sm:p-6 sm:nth-7:col-span-full sm:nth-7:flex sm:nth-7:items-center sm:nth-7:gap-8">
+                return <li key={i} className="group rounded-3xl border border-slate-200 p-5 sm:p-6 sm:nth-7:col-span-full sm:nth-7:flex sm:nth-7:items-center sm:nth-7:gap-8">
                   <div className="shrink-0 sm:group-nth-7:w-2/5 lg:group-nth-7:w-[30%]"><Scene /></div>
                   <div className="mt-5 sm:group-nth-7:mt-0">
                     <h3 className="text-xl font-bold">{name}</h3>
                     <p className="mt-2 leading-relaxed text-slate-600">{text}</p>
                   </div>
-                </li>
-              ))}
+                </li>;
+              })}
             </ul>
           </div>
         </section>
 
         <section id="layanan" className="scroll-mt-4 bg-slate-50 py-16 lg:py-24">
           <div className={wrap}>
-            <p className={cn(eyebrow, "text-slate-600")}>Satu portal, dua layanan</p>
-            <h2 className={cn(h2, "mt-3")}>Pilih Layanan</h2>
+            <p className={cn(eyebrow, "text-slate-600")}>{t.servicesEyebrow}</p>
+            <h2 className={cn(h2, "mt-3")}>{t.servicesTitle}</h2>
             <div className="mt-10 grid gap-5 md:grid-cols-2">
-              {services.map(({ scene: Scene, ...s }, i) => {
+              {t.services.map((s, i) => {
+                const { scene: Scene, no, href } = serviceParts[i];
                 const dark = i === 0;
                 return (
-                  <article key={s.name} className={cn("flex flex-col rounded-3xl p-7 sm:p-9", dark ? "bg-brand text-white" : "border border-slate-200 bg-white")}>
+                  <article key={href} className={cn("flex flex-col rounded-3xl p-7 sm:p-9", dark ? "bg-brand text-white" : "border border-slate-200 bg-white")}>
                     <div className="flex h-14 items-center justify-between gap-4">
                       <Scene />
-                      <span className={cn(eyebrow, "shrink-0", dark ? "text-white/70" : "text-slate-600")}>{s.no}</span>
+                      <span className={cn(eyebrow, "shrink-0", dark ? "text-white/70" : "text-slate-600")}>{no}</span>
                     </div>
                     <h3 className="mt-6 text-2xl font-bold">{s.name}</h3>
                     <p className={cn("mt-4 rounded-lg px-3 py-2.5 text-sm font-bold", dark ? "bg-white/10 text-gold" : "bg-gold-soft")}>{s.tag}</p>
                     <p className={cn("mt-5 mb-8 leading-relaxed", dark ? "text-white/85" : "text-slate-600")}>{s.text}</p>
-                    <Link href={s.href} className={cn("mt-auto text-center", dark ? gold : `${button} bg-brand text-white hover:brightness-125`)}>{s.cta} →</Link>
+                    <Link href={href} className={cn("mt-auto text-center", dark ? gold : `${button} bg-brand text-white hover:brightness-125`)}>{s.cta} →</Link>
                   </article>
                 );
               })}
@@ -199,13 +161,13 @@ export default function Landing() {
 
         <section className="bg-gold-soft py-16 lg:py-20">
           <div className={wrap}>
-            <h2 className={h2}>Alur peminjaman kendaraan</h2>
+            <h2 className={h2}>{t.stepsTitle}</h2>
             <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map((s, i) => (
-                <li key={s.t}>
+              {t.steps.map((s, i) => (
+                <li key={i}>
                   <span className="grid size-11 place-items-center rounded-xl bg-brand text-lg font-bold text-gold" aria-hidden>{i + 1}</span>
-                  <h3 className="mt-4 text-lg font-bold">{s.t}</h3>
-                  <p className="mt-1 leading-relaxed text-slate-600">{s.d}</p>
+                  <h3 className="mt-4 text-lg font-bold">{s.name}</h3>
+                  <p className="mt-1 leading-relaxed text-slate-600">{s.text}</p>
                 </li>
               ))}
             </ol>
@@ -215,10 +177,10 @@ export default function Landing() {
         <section id="bantuan" className="scroll-mt-4 py-16 lg:py-24">
           <div className={cn(wrap, "grid gap-10 lg:grid-cols-[1fr_1.6fr]")}>
             <div>
-              <p className={cn(eyebrow, "text-slate-600")}>Koordinasi tetap hangat</p>
-              <h2 className={cn(h2, "mt-3")}>Ketentuan Umum & Pusat Bantuan</h2>
+              <p className={cn(eyebrow, "text-slate-600")}>{t.helpEyebrow}</p>
+              <h2 className={cn(h2, "mt-3")}>{t.helpTitle}</h2>
               <p className="mt-5 leading-relaxed text-slate-600">
-                Untuk kebutuhan mendadak, perubahan jadwal, atau kendala di lapangan, laporkan lewat menu Kendala Lapangan setelah masuk, atau hubungi Subbagian Umum {OFFICE_NAME}.
+                {t.helpText}
               </p>
               <p className="mt-6 flex flex-wrap gap-x-6 font-bold">
                 <Link href="/daftar" className="py-2 underline underline-offset-4">Daftar akun</Link>
@@ -227,13 +189,13 @@ export default function Landing() {
               <div className="mt-8 max-w-sm"><HelpScene /></div>
             </div>
             <div className="divide-y divide-slate-200 self-start rounded-3xl border border-slate-200">
-              {faqs.map((f, i) => (
-                <details key={f.q} open={i === 0} className="faq group p-5 sm:p-6">
+              {t.faqs.map((f, i) => (
+                <details key={i} open={i === 0} className="faq group p-5 sm:p-6">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
                     {f.q}
                     <span aria-hidden className="text-2xl leading-none font-normal transition group-open:rotate-45">+</span>
                   </summary>
-                  <p className="mt-3 leading-relaxed text-slate-600">{f.a}</p>
+                  <p className="mt-3 leading-relaxed whitespace-pre-line text-slate-600">{f.a}</p>
                 </details>
               ))}
             </div>
@@ -247,7 +209,7 @@ export default function Landing() {
           <div>
             <BrandLogo />
             <p className="mt-4 text-lg font-bold text-white">{OFFICE_NAME}</p>
-            <p className="mt-2 max-w-sm leading-relaxed">Pusat koordinasi dan transparansi layanan Subbagian Umum untuk mendukung kelancaran tugas seluruh seksi.</p>
+            <p className="mt-2 max-w-sm leading-relaxed">{t.footerText}</p>
           </div>
           <nav aria-label="Navigasi portal">
             <p className="font-bold text-gold">Navigasi Portal</p>
@@ -259,7 +221,7 @@ export default function Landing() {
           </nav>
           <div>
             <p className="font-bold text-gold">Kantor</p>
-            <p className="mt-3 leading-relaxed">{ADDRESS}</p>
+            <p className="mt-3 leading-relaxed">{t.address}</p>
           </div>
         </div>
         <p className={wrap}><span className="block border-t border-white/15 py-6">© 2026 Subbagian Umum, {OFFICE_NAME} · Direktorat Jenderal Kekayaan Negara</span></p>
