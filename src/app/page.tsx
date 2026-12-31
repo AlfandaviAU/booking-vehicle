@@ -26,7 +26,7 @@ const features = [
   { scene: InspectionScene, name: "Kesiapan Kendaraan", brief: "Layak jalan", text: "Kondisi, jadwal servis, dan pajak tiap kendaraan dipantau agar siap dipakai setiap hari." },
   { scene: ResponseScene, name: "Tim Responsif", brief: "Cepat tanggap", text: "Ada kendala di lapangan? Laporkan dari ponsel dan Subbagian Umum langsung diberi tahu." },
   { scene: CareScene, name: "Evaluasi dan Pemeliharaan", brief: "Servis berkala", text: "Penilaian saat pengembalian menjadi dasar servis dan perbaikan yang tercatat rapi." },
-  { scene: ComplaintScene, name: "Pengaduan Internal", brief: "Bisa dirahasiakan", text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja. Identitas dapat dirahasiakan, dan tindak lanjutnya bisa dipantau." },
+  { scene: ComplaintScene, name: "Pengaduan Internal", brief: "Identitas pengirim dirahasiakan", text: "Sampaikan keluhan dan masukan terkait pelayanan di lingkungan kerja. Identitas dapat dirahasiakan, dan tindak lanjutnya bisa dipantau." },
 ];
 
 const services = [
